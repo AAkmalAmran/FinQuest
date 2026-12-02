@@ -74,7 +74,7 @@ Response (`200 OK`): Same structure as register. Invalid credentials return `401
 Request:
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "game_state": {
     "hero_name": "Pahlawan Hemat",
     "gold": 120,
@@ -86,7 +86,12 @@ Request:
     "current_monster_id": "kopi",
     "is_adventure_complete": false,
     "last_regen_date": "2026-11-25",
-    "reminder_enabled": true
+    "reminder_enabled": true,
+    "equipped_hair": "hair_default",
+    "equipped_headgear": "headgear_knight",
+    "equipped_armor": null,
+    "equipped_weapon": "weapon_wooden_sword",
+    "owned_items": ["hair_default", "headgear_knight", "weapon_wooden_sword"]
   },
   "monsters": [
     { "id": "kopi", "current_hp": 180 },
@@ -131,7 +136,7 @@ Response (`200 OK`):
 {
   "backed_up_at": "2026-11-25T13:00:00+07:00",
   "payload": {
-    "schema_version": 1,
+    "schema_version": 2,
     "game_state": { "...": "..." },
     "monsters": [ "..." ],
     "budgets": { "...": "..." },
@@ -141,6 +146,8 @@ Response (`200 OK`):
 }
 ```
 If no backup exists yet: `404 Not Found` with `{ "message": "Belum ada cadangan di server." }`.
+
+**Backward Compatibility Rule:** When `DatabaseHelper.importBackup()` restores an older `schema_version: 1` snapshot missing avatar fields, it MUST fall back to `equipped_hair = 'hair_default'`, `equipped_headgear = null`, `equipped_armor = null`, `equipped_weapon = null`, and `owned_items = ['hair_default']`.
 
 **Security Rule:** Server MUST derive `user_id` strictly from the verified JWT Bearer token—never from request body fields.
 

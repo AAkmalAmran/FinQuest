@@ -22,6 +22,7 @@
 | FR12 | Account | Optional Online | Register, login, and logout against MySQL REST API with secure token |
 | FR13 | Cloud Sync | Optional Online | Manual backup of local SQLite state & transactions to MySQL server |
 | FR14 | Cloud Sync | Optional Online | Manual restore from MySQL server overwriting local SQLite data |
+| FR15 | Avatar & Shop | Offline | Purchase cosmetic gear with Gold and equip/unequip layered hero avatar |
 
 ---
 
@@ -153,3 +154,18 @@
   - On confirm, fetches `GET /api/v1/sync/restore`, replaces all SQLite tables inside a single `db.transaction(...)`, reloads `GameStore`, and updates all tabs immediately.
   - If no backup exists on the server (HTTP 404), shows *"Belum ada cadangan di server."* without modifying local SQLite data.
 - **Traceability:** NFR2, NFR7.
+
+---
+
+## 6. Avatar Customization & Equipment Shop (Offline)
+
+### FR15 Purchase & Equip Layered Avatar Equipment
+- **Requirement:** The user SHALL spend earned `gold` to purchase cosmetic avatar equipment from a local static catalog and equip or unequip items on their hero offline.
+- **Acceptance criteria:**
+  - Catalog defines items across 4 customizable slots (`hair`, `headgear`, `armor`, `weapon`) with integer Gold prices, including at least one free starter item (`hair_default`, `0 Gold`) owned on initial seed.
+  - Buying an unowned item validates `gold >= price`, deducts `gold`, adds the item ID to `owned_items`, and equips it atomically in SQLite `game_state`.
+  - If `gold < price`, purchase is blocked with an Indonesian indicator/message (*"Gold belum cukup."*) and `gold` never becomes negative.
+  - Owned items can be equipped or unequipped (`NULL`, including unequipping `hair` for a bald hero) at any time, persisting to SQLite immediately.
+  - Both `ProfileScreen` and `ArenaScreen` (`HeroStatus`) render the hero using a layered paper-doll `Stack` (`base_body` → `armor` → `hair` → `headgear` → `weapon`) with `FilterQuality.none`, updating immediately via `GameStore`.
+  - Avatar ownership and equipped slots are included in `game_state` during cloud backup and restore (`FR13`, `FR14`).
+- **Traceability:** NFR2, NFR4, NFR7.

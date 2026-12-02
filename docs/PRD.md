@@ -18,7 +18,7 @@
 | `docs/PRD.md` (this file) | Product overview, AI guardrails, monorepo structure, game math |
 | `docs/DESIGN.md` | Brand palette (Forest/Sage/Gold/Cream), WCAG contrast, Material 3 `AppTheme` & `GameColors` |
 | `docs/team-division.md` | Detailed 5-person role assignment, file ownership, Git branches, & weekly milestones |
-| `docs/requirements/fr.md` | Functional requirements (`FR1–FR14`) and acceptance criteria |
+| `docs/requirements/fr.md` | Functional requirements (`FR1–FR15`) and acceptance criteria |
 | `docs/requirements/nfr.md` | Non-functional requirements (`NFR1–NFR9`), security/performance checklist, verification commands |
 | `docs/architecture/erd.md` | Local SQLite schema (`finquest.db`) and Server MySQL schema |
 | `docs/architecture/api-contracts.md` | Express REST API contracts (Auth, Backup/Restore) and NewsAPI integration |
@@ -43,23 +43,24 @@
 | F3 | **History & Full CRUD** | Offline (SQLite) | List, detail, edit, and delete (with confirmation + *Urungkan* undo) |
 | F4 | **Daily Mission (News)** | Online (NewsAPI) | Read up to 3 business articles/day (10s timer) for +50 attack buff |
 | F5 | **Account & Cloud Sync** | Optional Online (Express + MySQL) | Optional register/login in Profile; manual Backup & Restore across devices |
+| F6 | **Avatar Shop & Layered Hero** | Offline (SQLite) | Spend Gold in Profile on cosmetic gear (`hair`, `headgear`, `armor`, `weapon`) rendered as a layered pixel hero |
 
 ### Low-Fidelity Wireframes
 
 ```text
-ARENA (Default Start Screen)        RIWAYAT                       PROFIL (Includes Optional Sync)
+ARENA (Default Start Screen)        RIWAYAT                       PROFIL (Includes Shop & Sync)
 ┌────────────────────────┐    ┌────────────────────────┐    ┌────────────────────────┐
-│ Pahlawan Hemat  Lv 3   │    │ Riwayat Transaksi      │    │ Stats: Lv, HP, Gold    │
-│ HP Hero ████████░░ 80  │    │ ┌────────────────────┐ │    │ Anggaran Harian (bars) │
-│ ┌────────────────────┐ │    │ │↓ Makan siang       │ │    │ [Atur Batas Harian]    │
-│ │   (monster image)  │ │    │ │  Makan  -Rp 25.000 │ │    │ Pengingat Harian  [⏻]  │
-│ │ Monster Kopi Susu  │ │    │ ├────────────────────┤ │    │ ┌────────────────────┐ │
-│ │ HP ██████░░░ 210   │ │    │ │↑ Tabungan          │ │    │ │ Akun & Cadangan    │ │
-│ └────────────────────┘ │    │ │         +Rp 50.000 │ │    │ │ [Masuk / Daftar]   │ │
-│ [Nominal Transaksi   ] │    │ └────────────────────┘ │    │ │ (or if logged in:) │ │
-│ [Kategori ▼ Makan    ] │    │ (tap → Detail/Edit/Del)│    │ │ [Cadangkan]        │ │
-│ Terpakai Rp 30k/50k    │    └────────────────────────┘    │ │ [Pulihkan] [Keluar]│ │
-│ [Deskripsi           ] │                                  │ └────────────────────┘ │
+│ [Avatar] Pahlawan Lv 3 │    │ Riwayat Transaksi      │    │ [Avatar] Stats: Lv/Gold│
+│ HP Hero ████████░░ 80  │    │ ┌────────────────────┐ │    │ [Kustomisasi & Toko]   │
+│ ┌────────────────────┐ │    │ │↓ Makan siang       │ │    │ Anggaran Harian (bars) │
+│ │   (monster image)  │ │    │ │  Makan  -Rp 25.000 │ │    │ [Atur Batas Harian]    │
+│ │ Monster Kopi Susu  │ │    │ ├────────────────────┤ │    │ Pengingat Harian  [⏻]  │
+│ │ HP ██████░░░ 210   │ │    │ │↑ Tabungan          │ │    │ ┌────────────────────┐ │
+│ └────────────────────┘ │    │ │         +Rp 50.000 │ │    │ │ Akun & Cadangan    │ │
+│ [Nominal Transaksi   ] │    │ └────────────────────┘ │    │ │ [Masuk / Daftar]   │ │
+│ [Kategori ▼ Makan    ] │    │ (tap → Detail/Edit/Del)│    │ │ (or if logged in:) │ │
+│ Terpakai Rp 30k/50k    │    └────────────────────────┘    │ │ [Cadangkan]        │ │
+│ [Deskripsi           ] │                                  │ │ [Pulihkan] [Keluar]│ │
 │ [Catat Tabungan]       │    [Arena|Riwayat|Quest|Profil]  └────────────────────────┘
 │ [Catat Pengeluaran]    │
 └────────────────────────┘
@@ -119,7 +120,7 @@ FinQuest/
 │   ├── DESIGN.md                           # Visual design system & WCAG contrast rules
 │   ├── team-division.md                    # 5-person task division, file ownership & branches
 │   ├── requirements/
-│   │   ├── fr.md                           # Functional requirements (FR1-FR14)
+│   │   ├── fr.md                           # Functional requirements (FR1-FR15)
 │   │   └── nfr.md                          # Non-functional requirements (NFR1-NFR9)
 │   └── architecture/
 │       ├── erd.md                          # SQLite & MySQL schemas
@@ -151,12 +152,19 @@ FinQuest/
     ├── assets/images/
     │   ├── monster_kopi.png
     │   ├── monster_belanja.png
-    │   └── monster_ongkir.png
+    │   ├── monster_ongkir.png
+    │   └── avatar/                         # Identical-canvas transparent pixel layers
+    │       ├── base_body.png
+    │       ├── hair_*.png
+    │       ├── headgear_*.png
+    │       ├── armor_*.png
+    │       └── weapon_*.png
     ├── lib/
     │   ├── main.dart
     │   ├── core/
     │   │   ├── constants/
     │   │   │   ├── api_endpoints.dart      # API_URL & NEWS_API_KEY via --dart-define
+    │   │   │   ├── avatar_catalog.dart     # Static cosmetic gear catalog (prices & paths)
     │   │   │   └── game_rules.dart         # Constants + pure game math
     │   │   ├── theme/
     │   │   │   └── app_theme.dart          # AppColors, AppTheme (light/dark), GameColors
@@ -164,6 +172,7 @@ FinQuest/
     │   │       ├── formatters.dart         # formatRupiah, formatDate, dateKey, todayKey
     │   │       └── validators.dart         # Indonesian form validators
     │   ├── models/
+    │   │   ├── avatar_item.dart            # AvatarSlot enum & AvatarItem model
     │   │   ├── monster.dart
     │   │   ├── character.dart
     │   │   ├── transaction_record.dart
@@ -202,9 +211,11 @@ FinQuest/
     │   │       ├── login_screen.dart       # Pushed from Profile (optional)
     │   │       ├── register_screen.dart    # Pushed from Login (optional)
     │   │       └── widgets/
+    │   │           ├── avatar_shop_sheet.dart
     │   │           ├── budget_settings_sheet.dart
     │   │           └── cloud_sync_card.dart
     │   └── widgets/
+    │       ├── hero_avatar.dart            # Layered paper-doll Stack (FilterQuality.none)
     │       ├── hp_bar.dart
     │       └── responsive_body.dart
     └── test/
@@ -233,6 +244,7 @@ All game math runs locally in Dart using integer Rupiah:
 * **Daily Rollover:** On new calendar day (`todayKey()`), regenerate `+25 HP` per elapsed day (capped at 100) and reset daily spent counters.
 * **Daily Mission (Quest):** Max 3 articles/day, 10s reading countdown, `+50` buff per unique URL, max buff `+150`.
 * **Financial Health Ratio:** `totalSaving / (totalSaving + totalExpense)` → `>= 0.70` *Sehat*, `0.40–0.69` *Waspada*, `< 0.40` *Boros*.
+* **Avatar Equipment Shop (Gold Sink):** Purely cosmetic items across 4 slots (`hair`, `headgear`, `armor`, `weapon`) in `avatar_catalog.dart`; buying requires `gold >= price` and deducts `gold` atomically; all 4 slots (including `hair`, allowing a bald hero) can be equipped/unequipped freely offline.
 
 ---
 

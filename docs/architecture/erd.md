@@ -27,6 +27,11 @@ erDiagram
         integer is_adventure_complete "0 or 1"
         text last_regen_date "yyyy-MM-dd"
         integer reminder_enabled "0 or 1"
+        text equipped_hair "Nullable; default 'hair_default' (NULL = bald)"
+        text equipped_headgear "Nullable; NULL = none"
+        text equipped_armor "Nullable; NULL = starter outfit"
+        text equipped_weapon "Nullable; NULL = none"
+        text owned_items "JSON array string, default '[\"hair_default\"]'"
     }
 
     MONSTERS {
@@ -67,6 +72,7 @@ erDiagram
 1. **`MONSTERS ||--o| GAME_STATE`:** `game_state.current_monster_id` references `monsters.id` to explicitly track the active boss. When the active monster is defeated, `GameStore` advances `current_monster_id` to the monster with the next `sort_order` (or sets `is_adventure_complete = 1` on the last monster).
 2. **`BUDGETS |o--o{ TRANSACTIONS`:** Every `expense` transaction references one of the 5 fixed categories in `budgets`; `saving` transactions store `category = NULL`.
 3. **Standalone `claimed_articles`:** Because `finquest.db` is a single-user local database, `claimed_articles` intentionally has no foreign key—it acts purely as a local deduplication log to enforce the "once ever per URL" and "max 3 articles/day" rules.
+4. **Static Avatar Catalog & `game_state` Equipment Columns:** Cosmetic items (`hair`, `headgear`, `armor`, `weapon`) are defined as a static compile-time catalog in Dart (`avatar_catalog.dart`), so no separate SQLite item table is needed. `owned_items` stores owned item IDs as a JSON array string (parsed via `dart:convert`), while `equipped_*` columns store the active item ID per slot (`NULL` means unequipped, including `equipped_hair = NULL` for a bald hero). MySQL `user_backups.payload_json` automatically captures these fields without altering the server table schema.
 
 ### SQLite Constraints & Indexes
 
