@@ -5,6 +5,7 @@ const cors = require('cors');
 const express = require('express');
 const db = require('./config/db');
 const authRoutes = require('./routes/auth.routes');
+const syncRoutes = require('./routes/sync.routes');
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.get('/', (_req, res) => {
 });
 
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/sync', syncRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ message: 'Endpoint tidak ditemukan.' });
