@@ -7,7 +7,7 @@
 Before writing code:
 
 1. Confirm the working directory is the `FinQuest/` monorepo root (`pwd` / `Get-Location`).
-2. Review recent history and active branch with `git status` and `git log --oneline -5`.
+2. Review recent history, active branch, and remaining work with `git status`, `git log --oneline -5`, and `docs/implementation-gap.md`.
 3. Verify the mobile baseline in `app/`:
    - `flutter pub get`
    - `flutter analyze`
@@ -42,10 +42,11 @@ A change is complete only when:
 3. Offline-first features operate with zero unhandled errors in airplane mode, and UI changes satisfy Light/Dark mode and WCAG contrast rules in `docs/DESIGN.md`.
 4. If `server/` or sync payloads are touched, endpoints conform to `docs/architecture/api-contracts.md` and pass auth, validation, and happy-path checks.
 5. Matching `docs/` entries (and `README.md` if setup/commands changed) are updated in the same change.
+6. After any code, configuration, test, or release change, check `docs/implementation-gap.md` to determine whether the change completes (or partially advances) a tracked task, file deliverable, or `FR`/`NFR` item, and update its status in `docs/implementation-gap.md` in the same change. Mark an item `[x]` / `DONE` only after its acceptance criteria and verification commands pass.
 
 ### 1.5 End Of Session
 
-1. Check that `docs/` and `README.md` match the implemented code.
+1. Check that `docs/` (including `docs/implementation-gap.md`) and `README.md` match the implemented code and verified completion states.
 2. Record unresolved risks, known limitations, or technical debt in the relevant doc.
 3. Commit with a scoped Conventional Commit message (`feat(app):`, `feat(server):`, `fix(app):`, `docs:`).
 4. Leave `app/` clean and verifiable via `flutter analyze` and `flutter test` (and `server/` runnable when present).
@@ -262,6 +263,7 @@ Update in the same change whenever requirements, contracts, design tokens, or ow
 - Product scope, AI guardrails, locked dependencies, and game math: `docs/PRD.md`.
 - Brand palette, WCAG contrast table, typography, and `AppTheme`/`GameColors`: `docs/DESIGN.md`.
 - 5-member roles, file ownership boundaries, and Git branches: `docs/team-division.md`.
+- Implementation progress and remaining task/`FR`/`NFR` gap tracker: `docs/implementation-gap.md`.
 - Functional requirements and acceptance criteria (`FR1`–`FR15`): `docs/requirements/fr.md`.
 - Non-functional targets, security, performance, and verification commands (`NFR1`–`NFR9`): `docs/requirements/nfr.md`.
 - Local SQLite (`finquest.db`) and Server MySQL (`finquest_server`) schemas and domain enums: `docs/architecture/erd.md`.
