@@ -1,0 +1,13 @@
+# IDE & Text Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sistem Operasi
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment variables global
+.env
