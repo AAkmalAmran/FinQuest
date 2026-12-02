@@ -31,7 +31,7 @@ erDiagram
         text equipped_headgear "Nullable; NULL = none"
         text equipped_armor "Nullable; NULL = starter outfit"
         text equipped_weapon "Nullable; NULL = none"
-        text owned_items "JSON array string, default '[\"hair_default\"]'"
+        text owned_items "JSON array string, default ['hair_default']"
     }
 
     MONSTERS {
