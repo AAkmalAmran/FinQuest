@@ -39,10 +39,11 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 - [x] `app/lib/services/sync_api_service.dart` (Backup/Restore HTTP client, 404 handling)
 - [x] `app/test/auth_sync_services_test.dart` (unit tests for `UserSession`, `AuthApiService`, `SyncApiService`)
 - [-] `README.md` (initial setup and commands documented; final release verification pass pending Phase 3)
-- [ ] `app/lib/screens/profile/login_screen.dart`
-- [ ] `app/lib/screens/profile/register_screen.dart`
-- [ ] `app/lib/screens/profile/widgets/cloud_sync_card.dart`
-- [ ] `app/android/app/src/main/AndroidManifest.xml` (minimal permissions `INTERNET`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, app label `FinQuest`, notification receivers, local cleartext HTTP config)
+- [-] `app/lib/screens/profile/login_screen.dart` (UI & widget tests created, `flutter analyze` 0 issues; `flutter test` pending local run)
+- [-] `app/lib/screens/profile/register_screen.dart` (UI & widget tests created, `flutter analyze` 0 issues; `flutter test` pending local run)
+- [-] `app/lib/screens/profile/widgets/cloud_sync_card.dart` (UI & widget tests created, `flutter analyze` 0 issues; `flutter test` pending local run)
+- [-] `app/test/auth_sync_ui_test.dart` (created, `flutter analyze` 0 issues; `flutter test` pending local run)
+- [-] `app/android/app/src/main/AndroidManifest.xml` (minimal permissions `INTERNET`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, app label `FinQuest`, and `res/xml/network_security_config.xml` added; notification receivers pending Member 5 coordination)
 - [ ] `app/android/app/build.gradle.kts` (release signing via `key.properties`, core library desugaring for `flutter_local_notifications`)
 - [ ] Custom launcher icon (`ic_launcher`) and signed obfuscated release AAB/APK (`--obfuscate --split-debug-info=build/symbols`)
 
@@ -53,18 +54,18 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 - [ ] `app/lib/core/constants/game_rules.dart` (pure RPG battle, overage, rollover, health ratio formulas)
 - [ ] `app/lib/models/{avatar_item,monster,character,transaction_record,article,budget,game_results}.dart`
 - [ ] `app/lib/services/news_service.dart` (NewsAPI HTTP GET + Indonesian error mapping)
-- [ ] `app/lib/state/game_store.dart` (single `ChangeNotifier` wired to `DatabaseHelper`, `TokenStorage`, `AuthApiService`, `SyncApiService`, `NotificationService`)
+- [-] `app/lib/state/game_store.dart` (preview/auth-sync `ChangeNotifier` wired to `DatabaseHelper`, `TokenStorage`, `AuthApiService`, `SyncApiService`; full RPG battle, budget, quest, avatar shop, and `NotificationService` wiring pending Member 2)
 - [ ] `app/lib/screens/quest/quest_screen.dart`
 - [ ] `app/lib/screens/quest/widgets/{news_card,article_reader_sheet}.dart`
 - [ ] `app/test/{game_rules_test,game_store_test}.dart`
 
 ### Member 3 — Design System, Navigation Shell & Arena UI (`feat/theme-arena-ui`)
 
-- [ ] `app/lib/core/theme/app_theme.dart` (`AppColors`, `AppTheme.light`, `AppTheme.dark`, `GameColors`)
+- [-] `app/lib/core/theme/app_theme.dart` (`AppColors`, `AppTheme.light`, `AppTheme.dark`, `GameColors` implemented; bundled `PixelifySans`/`PlusJakartaSans` font family wiring pending asset fonts)
 - [ ] `app/lib/core/utils/{formatters,validators}.dart` (`formatRupiah`, `formatDate`, `dateKey`, `todayKey`, Indonesian validators)
 - [ ] `app/lib/widgets/{hero_avatar,hp_bar,responsive_body}.dart`
-- [ ] `app/lib/main.dart` (currently default Flutter counter template; needs `id_ID` locale init, `ChangeNotifierProvider<GameStore>`, `AppTheme`, `MainNavigationScreen`)
-- [ ] `app/lib/screens/main_navigation_screen.dart` (currently empty 0-byte file; needs 4-tab M3 `NavigationBar`, `IndexedStack`, `WidgetsBindingObserver` daily rollover)
+- [-] `app/lib/main.dart` (wired with `AppTheme.light`/`dark`, `GameStore.init()`, and `MainNavigationScreen`; `id_ID` locale init and `ChangeNotifierProvider` pending Member 2/3 packages)
+- [-] `app/lib/screens/main_navigation_screen.dart` (4-tab M3 `NavigationBar`, `IndexedStack`, and live `Profil` `CloudSyncCard` wired; `WidgetsBindingObserver` daily rollover and full Arena/History/Quest tabs pending Member 2/3/4)
 - [ ] `app/lib/screens/arena/arena_screen.dart` & `widgets/{hero_status,monster_display,attack_form}.dart`
 - [ ] `app/assets/images/monster_{kopi,belanja,ongkir}.png`, `app/assets/images/avatar/*.png`, and bundled offline fonts
 
@@ -99,9 +100,9 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 | `FR9` | Delete transaction with confirmation & undo | `PARTIAL` | `DatabaseHelper.deleteTransaction()` & `insertTransaction()` | `GameStore`, `TransactionDetailScreen`, `HistoryScreen` Undo SnackBar |
 | `FR10` | Fetch & read financial news (NewsAPI) | `PENDING` | — | `api_endpoints.dart`, `Article` model, `NewsService`, `QuestScreen`, `NewsCard` |
 | `FR11` | Claim `+50` attack buff (10s timer, 3/day) | `PARTIAL` | `DatabaseHelper` `claimed_articles` & `attack_buff` persistence | `GameStore.claimArticle()`, `ArticleReaderSheet` countdown |
-| `FR12` | Optional Register, Login & Logout | `PARTIAL` | `server/` auth API + tests, `UserSession`, `TokenStorage`, `AuthApiService` | `GameStore` auth methods, `LoginScreen`, `RegisterScreen`, `CloudSyncCard` |
-| `FR13` | Manual Cloud Backup to MySQL | `PARTIAL` | `server/` `POST /api/v1/sync/backup` + tests, `DatabaseHelper.exportBackup()`, `SyncApiService.backup()` | `GameStore.backupToCloud()`, `CloudSyncCard` UI |
-| `FR14` | Manual Cloud Restore from MySQL | `PARTIAL` | `server/` `GET /api/v1/sync/restore` + tests, `DatabaseHelper.importBackup()` (v1 fallback), `SyncApiService.restore()` | `GameStore.restoreFromCloud()`, `CloudSyncCard` confirmation dialog & UI |
+| `FR12` | Optional Register, Login & Logout | `PARTIAL` | `server/` auth API + tests, `UserSession`, `TokenStorage`, `AuthApiService`, `GameStore`, `LoginScreen`, `RegisterScreen`, `CloudSyncCard` | `ProfileScreen` integration & `flutter test` verification |
+| `FR13` | Manual Cloud Backup to MySQL | `PARTIAL` | `server/` `POST /api/v1/sync/backup` + tests, `DatabaseHelper.exportBackup()`, `SyncApiService.backup()`, `GameStore`, `CloudSyncCard` | `ProfileScreen` integration & `flutter test` verification |
+| `FR14` | Manual Cloud Restore from MySQL | `PARTIAL` | `server/` `GET /api/v1/sync/restore` + tests, `DatabaseHelper.importBackup()` (v1 fallback), `SyncApiService.restore()`, `GameStore`, `CloudSyncCard` | `ProfileScreen` integration & `flutter test` verification |
 | `FR15` | Avatar shop & layered pixel hero | `PARTIAL` | `DatabaseHelper` cosmetic columns & seed (`hair_default`) | `avatar_catalog.dart`, `AvatarItem`, `GameStore`, `HeroAvatar`, `AvatarShopSheet`, avatar assets |
 
 ---
