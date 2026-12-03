@@ -1,5 +1,5 @@
 name: Flutter App Test
-
+    
 on:
   push:
     branches: [ main, develop ]
@@ -23,11 +23,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
+        
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          flutter-version: '3.29.0'
           cache: true
 
       - name: Install dependencies
