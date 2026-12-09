@@ -1,0 +1,51 @@
+name: Express Server Test
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'server/**'
+      - '.github/workflows/server-test.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'server/**'
+      - '.github/workflows/server-test.yml'
+
+jobs:
+  server-test:
+    name: Install & Test Express Server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check if server is initialized
+        id: check_pkg
+        run: |
+          if [ -f "package.json" ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+            echo "server/package.json belum dibuat, melewati tahap test."
+          fi
+
+      - name: Install dependencies
+        if: steps.check_pkg.outputs.exists == 'true'
+        run: npm install
+
+      - name: Run server tests
+        if: steps.check_pkg.outputs.exists == 'true'
+        env:
+          NODE_ENV: test
+          JWT_SECRET: test-secret-key
+        run: npm test
