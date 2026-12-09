@@ -8,11 +8,11 @@ This document defines a balanced 5-person task split for the **FinQuest** monore
 
 | Member | Primary Role | UI Screens / Components Owned | Git Branch |
 | :--- | :--- | :--- | :--- |
-| **Member 1** | **Backend, Database, Sync, Auth UI & Release Lead** | `LoginScreen`, `RegisterScreen`, `CloudSyncCard` | `feat/server-auth-release` |
+| **Member 1** | **Backend, Database, Sync, Auth UI & Release Lead** | `CloudSyncCard` (and optional `LoginScreen`, `RegisterScreen`) | `feat/server-auth-release` |
 | **Member 2** | **Game Mechanics, External API & Quest UI Lead** | `QuestScreen`, `NewsCard`, `ArticleReaderSheet` | `feat/game-logic-quest` |
-| **Member 3** | **Design System, Navigation Shell & Arena UI Lead** | `MainNavigationScreen`, `ArenaScreen`, `HeroStatus`, `MonsterDisplay`, `AttackForm`, `HeroAvatar`, `HpBar`, `ResponsiveBody` | `feat/theme-arena-ui` |
+| **Member 3** | **Design System, Navigation Shell & Arena UI Lead** | `MainNavigationScreen` (3-tab), `ArenaScreen`, `HeroStatusCard`, `MonsterBattleCard`, `InlineTransactionForm`, `HeroAvatar`, `HpBar`, `SoftCard`, `ResponsiveBody` | `feat/theme-arena-ui` |
 | **Member 4** | **History & Full CRUD UI Lead** | `HistoryScreen`, `TransactionDetailScreen`, `TransactionEditScreen` | `feat/history-crud-ui` |
-| **Member 5** | **Profile, Daily Budget UI & Notifications Lead** | `ProfileScreen`, `BudgetSettingsSheet`, `AvatarShopSheet` | `feat/profile-budget-notif` |
+| **Member 5** | **Profile, Daily Budget UI & Notifications Lead** | `ProfileScreen`, `EquipmentShopSection`, `BudgetSettingsSheet` | `feat/profile-budget-notif` |
 
 ---
 
@@ -28,14 +28,12 @@ Owns the Express.js + MySQL server, local SQLite persistence, secure authenticat
 * **Backend, Data & Release Scope:**
   * Build the **Express.js + MySQL** REST API (`server/`) per `docs/architecture/api-contracts.md` (`register`, `login`, `me`, `logout`, `sync/backup`, `sync/restore`) using `bcryptjs` and JWT Bearer tokens.
   * Write `server/database/schema.sql` (`users` and `user_backups` tables).
-  * Build `DatabaseHelper` (`sqflite`) with atomic `db.transaction(...)` writes, default seeding (including `equipped_hair = 'hair_default'` and `owned_items`), and JSON export/import (with `schema_version: 1` backward-compatibility fallback).
-  * Implement `TokenStorage` (`flutter_secure_storage`), `AuthApiService`, and `SyncApiService`.
+  * Build `DatabaseHelper` (`sqflite`) with atomic `db.transaction(...)` writes, default seeding (including 3 starter items `armor_tunic`, `headgear_bandana`, `weapon_wooden_shield` and monster descriptions), and JSON export/import (with `schema_version: 1` backward-compatibility fallback).
+  * Implement `SyncService` / `MockSyncService` (`app/lib/services/sync_service.dart`) for offline JSON snapshot backup/restore (and optional `TokenStorage`, `AuthApiService`, `SyncApiService` when server is active).
   * Configure Android release signing, `--obfuscate --split-debug-info` APK/AAB build, launcher icon, minimal manifest permissions, and root `README.md`.
 * **File Ownership:**
   * `server/**`
-  * `app/lib/models/user_session.dart`
-  * `app/lib/services/{database_helper,token_storage,auth_api_service,sync_api_service}.dart`
-  * `app/lib/screens/profile/{login_screen,register_screen}.dart`
+  * `app/lib/services/{database_helper,sync_service}.dart`
   * `app/lib/screens/profile/widgets/cloud_sync_card.dart`
   * `app/android/**` (signing, Gradle, manifest)
   * `README.md`
@@ -51,18 +49,17 @@ Owns the RPG battle/budget math, centralized state management (`GameStore`), ext
   * **`NewsCard` (`app/lib/screens/quest/widgets/news_card.dart`):** Article card using `CachedNetworkImage` (`memCacheHeight: 180`), title, source, formatted date, and *"Sudah diklaim"* badge.
   * **`ArticleReaderSheet` (`app/lib/screens/quest/widgets/article_reader_sheet.dart`):** Modal bottom sheet showing article summary and a 10-second `Timer.periodic` countdown before enabling **"Klaim Buff"**.
 * **Logic & API Scope:**
-  * Implement all pure RPG and Budget Survival formulas in `game_rules.dart` (saving damage, `newOverage`, hero HP loss, monster heal, level-down at 0 HP, +25 HP daily regen, victory bonus) and static cosmetic gear catalog in `avatar_catalog.dart`.
-  * Create core Dart models (`avatar_item`, `monster`, `character`, `transaction_record`, `article`, `budget`, `game_results`).
-  * Implement **`GameStore extends ChangeNotifier`** (`app/lib/state/game_store.dart`) with `context.select`-friendly copy-on-change publishing, `checkDailyRollover()`, `purchaseAvatarItem()`, and `equipAvatarItem()`.
-  * Implement `api_endpoints.dart` and `news_service.dart` (NewsAPI HTTP GET + Indonesian error mapping).
-  * Write automated unit tests (`game_rules_test.dart`, `game_store_test.dart`).
+  * Implement all pure RPG and Budget Survival formulas in `game_rules.dart` (saving damage + `equipmentBonusAtk`, `newOverage`, `shieldPercent` mitigation, monster heal, level-down at 0 HP, +25 HP daily regen, victory bonus) and static equipment catalog in `equipment_item.dart` (`EquipmentCatalog`).
+  * Create core Dart models (`equipment_item`, `monster`, `game_state`, `transaction_item`, `claimed_article`, `news_article`, `budget`, `game_results`).
+  * Implement **`GameStore extends ChangeNotifier`** (`app/lib/providers/game_store.dart`) with `context.select`-friendly copy-on-change publishing, `checkDailyRollover()`, `switchMonster()`, `updateHeroName()`, `purchaseEquipment()`, and `equipItem()`.
+  * Implement `news_service.dart` (NewsAPI HTTP GET + Indonesian fallback articles).
+  * Write automated unit tests (`game_rules_test.dart`, `widget_test.dart`).
 * **File Ownership:**
-  * `app/lib/core/constants/{game_rules,avatar_catalog,api_endpoints}.dart`
-  * `app/lib/models/{avatar_item,monster,character,transaction_record,article,budget,game_results}.dart`
+  * `app/lib/models/{equipment_item,monster,game_state,transaction_item,claimed_article,news_article,budget,game_results}.dart`
   * `app/lib/services/news_service.dart`
-  * `app/lib/state/game_store.dart`
+  * `app/lib/providers/{game_rules,game_store}.dart`
   * `app/lib/screens/quest/**`
-  * `app/test/{game_rules_test,game_store_test}.dart`
+  * `app/test/{game_rules_test,widget_test}.dart`
 * **FR / NFR Coverage:** Core logic for `FR1–FR4`, `FR15`, full `FR10–FR11`, `NFR7`.
 
 ---
@@ -71,19 +68,19 @@ Owns the RPG battle/budget math, centralized state management (`GameStore`), ext
 Owns visual consistency (`docs/DESIGN.md`), shared UI components, app entry/navigation, and the entire **Arena** tab UI.
 
 * **Screens / UI Built:**
-  * **`MainNavigationScreen` (`app/lib/screens/main_navigation_screen.dart`):** Material 3 4-tab `NavigationBar` (`Arena`, `Riwayat`, `Quest`, `Profil`) with `IndexedStack` and `WidgetsBindingObserver` triggering daily rollover on app resume.
-  * **`ArenaScreen` (`app/lib/screens/arena/arena_screen.dart`):** Main battle screen combining hero stats, monster display, end-of-adventure restart card, and transaction form, plus Victory and Level-Down dialogs.
-  * **`HeroStatus`, `MonsterDisplay`, `AttackForm` (`app/lib/screens/arena/widgets/*`):** Hero layered avatar, level/HP/buff display, monster artwork & HP display, and interactive transaction form with live daily budget usage hint and predicted HP loss warning.
-  * **Shared Widgets (`HeroAvatar`, `HpBar`, `ResponsiveBody`):** Layered paper-doll `Stack` (`base_body` → `armor` → `hair` → `headgear` → `weapon`, `FilterQuality.none`), animated HP bar, and 600 dp max-width centered responsive wrapper.
+  * **`MainNavigationScreen` (`app/lib/screens/main_navigation_screen.dart`):** Material 3 **3-tab** `NavigationBar` (`Arena`, `Quest & Berita`, `Toko & Profil`) with `IndexedStack` and `WidgetsBindingObserver` triggering daily rollover on app resume.
+  * **`ArenaScreen` (`app/lib/screens/arena/arena_screen.dart`):** Main battle screen combining hero stats, monster display (with monster switcher), end-of-adventure restart card, and inline transaction form, plus Victory and Level-Down dialogs.
+  * **`HeroStatusCard`, `MonsterBattleCard`, `InlineTransactionForm` (`app/lib/screens/arena/widgets/*`):** Circular `52px` `HeroAvatar`, level/HP/Gold/XP display, dark monster stage (`#141318`), and inline transaction form with 5 category chips and predicted HP loss warning.
+  * **Shared Widgets (`HeroAvatar`, `HpBar`, `SoftCard`, `StatPillBadge`, `ResponsiveBody`, `StateView`):** Circular layered `Stack` (`body_default` → `armor` → `headgear` → `weapon`), pill HP bar, soft-elevated cards (`18px` radius), and 600 dp max-width centered responsive wrapper.
 * **Theme & Utilities Scope:**
-  * Implement `app_theme.dart` (`AppColors`, `AppTheme.light`, `AppTheme.dark`, and `GameColors` `ThemeExtension`) strictly following WCAG contrast rules in `docs/DESIGN.md`.
-  * Build `formatters.dart` (`formatRupiah`, `formatDate`, `dateKey`, `todayKey`) and `validators.dart`.
-  * Wire `main.dart` and commit monster + identical-canvas avatar sprite assets (`app/assets/images/` & `app/assets/images/avatar/`).
+  * Implement `app_theme.dart` (`AppColors`, `AppTheme.light`, `AppTheme.dark`, and `GameColors` `ThemeExtension`) strictly following Clean Material 3 tokens in `docs/DESIGN.md`.
+  * Build `formatters.dart` (`formatRupiah`, `formatDate`, `dateKey`, `todayKey`, `tabularStyle`) and `validators.dart`.
+  * Wire `main.dart` and commit monster + identical-canvas avatar sprite assets (`app/assets/images/monster/` & `app/assets/images/avatar/`).
 * **File Ownership:**
   * `app/lib/main.dart`
   * `app/lib/core/theme/app_theme.dart`
-  * `app/lib/core/utils/{formatters,validators}.dart`
-  * `app/lib/widgets/{hero_avatar,hp_bar,responsive_body}.dart`
+  * `app/lib/utils/{formatters,validators}.dart`
+  * `app/lib/widgets/{hero_avatar,hp_bar,soft_card,responsive_body,state_view}.dart`
   * `app/lib/screens/main_navigation_screen.dart`
   * `app/lib/screens/arena/**`
   * `app/assets/images/**`
@@ -111,9 +108,9 @@ Owns the complete transaction history browsing, detail inspection, editing, and 
 Owns the **Profile** tab, daily budget configuration UI, 20:00 WIB local reminder notifications (including Android 13+ permission flow), and cross-device QA.
 
 * **Screens / UI Built:**
-  * **`ProfileScreen` (`app/lib/screens/profile/profile_screen.dart`):** Hero `HeroAvatar` preview + stats summary card, *"Kustomisasi & Toko Avatar"* trigger, per-category Daily Budget progress bars, Financial Health ratio card (*Sehat / Waspada / Boros*), Daily Reminder `SwitchListTile` (with pre-permission explanation dialog), and layout slot embedding Member 1's `CloudSyncCard`.
+  * **`ProfileScreen` (`app/lib/screens/profile/profile_screen.dart`):** Hero `64px` `HeroAvatar` preview, editable hero name, 3 stat columns (`Koin Emas`, `Bonus ATK`, `Proteksi Tameng`), inline `EquipmentShopSection`, 5 recent transactions + *"Lihat Semua >"* link to `HistoryScreen`, per-category Daily Budget progress bars, Financial Health ratio, Daily Reminder `SwitchListTile`, and `CloudSyncCard`.
+  * **`EquipmentShopSection` (`app/lib/screens/profile/widgets/equipment_shop_section.dart`):** Inline equipment shop with `ChoiceChip` slot filters (`Armor`, `Helm & Topi`, `Senjata`) and dynamic pill buttons (`Dipakai`, `Pasang`, `Beli`, `Kurang`).
   * **`BudgetSettingsSheet` (`app/lib/screens/profile/widgets/budget_settings_sheet.dart`):** Scrollable modal bottom sheet (`isScrollControlled: true` + `viewInsets.bottom`) to edit daily limits for all 5 categories with `>= Rp 1.000` validation.
-  * **`AvatarShopSheet` (`app/lib/screens/profile/widgets/avatar_shop_sheet.dart`):** Scrollable modal bottom sheet with live `HeroAvatar` preview, Gold badge, `ChoiceChip` slot filters (`hair`, `headgear`, `armor`, `weapon`), and 2-column equipment cards for buying/equipping/unequipping items.
 * **Notification & QA Scope:**
   * Implement `NotificationService` (`flutter_local_notifications` + `timezone` `Asia/Jakarta` at 20:00 WIB, `AndroidScheduleMode.inexactAllowWhileIdle`, Android 13+ `POST_NOTIFICATIONS` runtime permission flow).
   * Coordinate notification manifest receivers & core library desugaring with Member 1.
@@ -121,7 +118,7 @@ Owns the **Profile** tab, daily budget configuration UI, 20:00 WIB local reminde
 * **File Ownership:**
   * `app/lib/services/notification_service.dart`
   * `app/lib/screens/profile/profile_screen.dart`
-  * `app/lib/screens/profile/widgets/{avatar_shop_sheet,budget_settings_sheet}.dart`
+  * `app/lib/screens/profile/widgets/{equipment_shop_section,budget_settings_sheet}.dart`
 * **FR / NFR Coverage:** `FR5`, `FR6`, `FR15` (Shop UI), `NFR2`, `NFR6`.
 
 ---

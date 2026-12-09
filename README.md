@@ -17,7 +17,7 @@ Pemain berperan sebagai **Pahlawan Hemat** yang melawan **Monster Boros** (*Mons
 | **F3** | **History & Full CRUD** | Offline (SQLite) | Daftar 100 transaksi terbaru, detail, edit, dan hapus dengan dialog konfirmasi + *Urungkan* (undo) |
 | **F4** | **Daily Mission (Quest)** | Online (NewsAPI) | Baca hingga 3 berita bisnis/hari (timer 10 detik) untuk mendapatkan buff serangan `+50 ATK` (maks +150) |
 | **F5** | **Account & Cloud Sync** | Opsional Online (Express + MySQL) | Daftar/masuk opsional dari Profil untuk mencadangkan (*Backup*) dan memulihkan (*Restore*) snapshot SQLite |
-| **F6** | **Avatar Shop & Layered Hero** | Offline (SQLite) | Tukarkan `Gold` untuk membeli & memasang perlengkapan kosmetik (`hair`, `headgear`, `armor`, `weapon`) pada *layered pixel avatar* |
+| **F6** | **Avatar Shop & Layered Hero** | Offline (SQLite) | Tukarkan `Gold` untuk membeli & memasang 9 perlengkapan (`armor`, `headgear`, `weapon`) berbonus ATK/Tameng pada *layered 2D Chibi avatar* |
 
 ---
 
@@ -63,15 +63,15 @@ Pastikan Flutter SDK sudah terinstal, lalu pasang dependensi yang dikunci di `do
 
 ```bash
 cd app
-flutter pub add provider sqflite path http intl flutter_secure_storage flutter_local_notifications timezone cached_network_image
+flutter pub get
 ```
 
-Jalankan aplikasi (Android Emulator menggunakan `10.0.2.2`, perangkat fisik gunakan IP Wi-Fi laptop):
+Jalankan aplikasi (mode 100% offline dengan berita lokal fallback, atau sertakan `NEWS_API_KEY`):
 
 ```bash
-flutter run \
-  --dart-define=API_URL=http://10.0.2.2:8000 \
-  --dart-define=NEWS_API_KEY=YOUR_NEWS_API_KEY
+flutter run
+# atau dengan NewsAPI Key:
+flutter run --dart-define=NEWS_API_KEY=YOUR_NEWS_API_KEY
 ```
 
 ### 3. Verifikasi & Release Build

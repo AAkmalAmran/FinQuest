@@ -1,171 +1,303 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  const AppColors._();
+  static const royalPurple = Color(0xFF5E35B1);
+  static const royalPurpleDeep = Color(0xFF4527A0);
+  static const lavenderContainer = Color(0xFFEDE7F6);
+  static const lavenderScaffold = Color(0xFFF4F2F8);
+  static const surfaceCard = Color(0xFFFAF8FD);
+  static const surfaceInput = Color(0xFFEFEBF5);
+  static const textPrimary = Color(0xFF1C1B22);
+  static const textSecondary = Color(0xFF6E6A7C);
+  static const outlineSubtle = Color(0xFFE2DCEB);
 
-  static const Color forest = Color(0xFF2F6B3F);
-  static const Color deepForest = Color(0xFF135229);
-  static const Color sage = Color(0xFF7FB77E);
-  static const Color gold = Color(0xFFF7C85C);
-  static const Color warmGold = Color(0xFFEEC055);
-  static const Color darkAmber = Color(0xFF5C4300);
-  static const Color cream = Color(0xFFFFF6C0);
-  static const Color parchment = Color(0xFFFAF6E8);
-
-  static const Color surfaceBright = Color(0xFFFDF9EB);
-  static const Color surfaceDim = Color(0xFFDEDACD);
-  static const Color surfaceLowest = Color(0xFFFFFFFF);
-  static const Color surfaceLow = Color(0xFFF8F4E6);
-  static const Color surfaceContainer = Color(0xFFF2EEE0);
-  static const Color surfaceHigh = Color(0xFFECE8DA);
-  static const Color surfaceHighest = Color(0xFFE6E2D5);
-  static const Color onSurface = Color(0xFF1B1C18);
-  static const Color onSurfaceVariant = Color(0xFF414940);
-  static const Color outline = Color(0xFF717970);
-  static const Color outlineVariant = Color(0xFFC0C9BE);
-
-  static const Color crimsonHp = Color(0xFFC62828);
-  static const Color bossPurple = Color(0xFF6A359C);
-  static const Color arcaneBlue = Color(0xFF1E6FA8);
-  static const Color inkBorder = Color(0xFF1B1C18);
+  static const primaryDark = Color(0xFFB39DDB);
+  static const appBarDark = Color(0xFF311B92);
+  static const scaffoldDark = Color(0xFF121117);
+  static const surfaceCardDark = Color(0xFF1E1C26);
+  static const surfaceInputDark = Color(0xFF2A2735);
 }
 
 class AppTheme {
-  const AppTheme._();
-
   static ThemeData get light {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.forest,
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.royalPurple,
       brightness: Brightness.light,
     ).copyWith(
-      primary: AppColors.forest,
+      primary: AppColors.royalPurple,
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFFB1F2BA),
-      onPrimaryContainer: const Color(0xFF00210B),
-      secondary: const Color(0xFF356939),
-      onSecondary: Colors.white,
-      secondaryContainer: AppColors.sage,
-      onSecondaryContainer: const Color(0xFF102A18),
-      tertiary: AppColors.gold,
-      onTertiary: const Color(0xFF3A2A00),
-      tertiaryContainer: const Color(0xFFFFDF9D),
-      onTertiaryContainer: const Color(0xFF251A00),
-      error: const Color(0xFFBA1A1A),
-      onError: Colors.white,
-      errorContainer: const Color(0xFFFFDAD6),
-      onErrorContainer: const Color(0xFF93000A),
-      surface: AppColors.parchment,
-      onSurface: AppColors.onSurface,
-      surfaceBright: AppColors.surfaceBright,
-      surfaceDim: AppColors.surfaceDim,
-      surfaceContainerLowest: AppColors.surfaceLowest,
-      surfaceContainerLow: AppColors.surfaceLow,
-      surfaceContainer: AppColors.surfaceContainer,
-      surfaceContainerHigh: AppColors.surfaceHigh,
-      surfaceContainerHighest: AppColors.surfaceHighest,
-      onSurfaceVariant: AppColors.onSurfaceVariant,
-      outline: AppColors.outline,
-      outlineVariant: AppColors.outlineVariant,
-      inverseSurface: const Color(0xFF323128),
-      onInverseSurface: const Color(0xFFF5F1E3),
-      inversePrimary: const Color(0xFF96D5A0),
+      primaryContainer: AppColors.lavenderContainer,
+      onPrimaryContainer: AppColors.royalPurpleDeep,
+      surface: AppColors.surfaceCard,
+      onSurface: AppColors.textPrimary,
+      onSurfaceVariant: AppColors.textSecondary,
+      surfaceContainerHighest: AppColors.surfaceInput,
+      outline: AppColors.outlineSubtle,
+      outlineVariant: AppColors.outlineSubtle,
     );
-    return _build(scheme, const GameColors.light());
+    return _build(
+      scheme,
+      const GameColors.light(),
+      scaffoldBackground: AppColors.lavenderScaffold,
+      appBarBackground: AppColors.royalPurple,
+      appBarForeground: Colors.white,
+    );
   }
 
   static ThemeData get dark {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.forest,
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.royalPurple,
       brightness: Brightness.dark,
     ).copyWith(
-      tertiary: AppColors.gold,
-      onTertiary: const Color(0xFF3A2A00),
+      primary: AppColors.primaryDark,
+      onPrimary: AppColors.scaffoldDark,
+      primaryContainer: AppColors.appBarDark,
+      onPrimaryContainer: AppColors.lavenderContainer,
+      surface: AppColors.surfaceCardDark,
+      onSurface: Colors.white,
+      onSurfaceVariant: const Color(0xFFB3AEC2),
+      surfaceContainerHighest: AppColors.surfaceInputDark,
+      outline: const Color(0xFF3A3649),
+      outlineVariant: const Color(0xFF3A3649),
     );
-    return _build(scheme, const GameColors.dark());
+    return _build(
+      scheme,
+      const GameColors.dark(),
+      scaffoldBackground: AppColors.scaffoldDark,
+      appBarBackground: AppColors.appBarDark,
+      appBarForeground: Colors.white,
+    );
   }
 
-  static ThemeData _build(ColorScheme scheme, GameColors game) {
-    final TextTheme textTheme = const TextTheme(
-      headlineLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 40 / 32),
-      headlineMedium: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, height: 32 / 26),
-      headlineSmall: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 28 / 22),
-      titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 24 / 18),
-      titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 24 / 16),
-      titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 20 / 14),
-      bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, height: 24 / 16),
-      bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, height: 20 / 14),
-      bodySmall: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, height: 16 / 12),
-      labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 20 / 14),
-      labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 16 / 12),
-      labelSmall: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 16 / 11),
-    ).apply(
-      bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
+  static BoxDecoration softCardDecoration(
+    BuildContext context, {
+    Color? color,
+    Border? border,
+    double radius = 18,
+  }) {
+    final game = Theme.of(context).extension<GameColors>()!;
+    return BoxDecoration(
+      color: color ?? game.surfaceCard,
+      borderRadius: BorderRadius.circular(radius),
+      border: border,
+      boxShadow: [
+        BoxShadow(
+          color: game.cardShadow,
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
     );
+  }
 
-    final RoundedRectangleBorder pixelShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(4),
-      side: BorderSide(color: game.pixelBorder, width: 2),
-    );
+  static ThemeData _build(
+    ColorScheme scheme,
+    GameColors game, {
+    required Color scaffoldBackground,
+    required Color appBarBackground,
+    required Color appBarForeground,
+  }) {
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+    ).textTheme;
 
-    final OutlineInputBorder inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(4),
-      borderSide: BorderSide(color: game.pixelBorder, width: 2),
-    );
+    TextStyle? jakarta(
+      TextStyle? style, {
+      double? fontSize,
+      FontWeight? fontWeight,
+      Color? color,
+    }) {
+      return GoogleFonts.plusJakartaSans(
+        textStyle: style,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+      );
+    }
+
+    final textTheme = base
+        .copyWith(
+          displayLarge: jakarta(base.displayLarge),
+          displayMedium: jakarta(base.displayMedium),
+          displaySmall: jakarta(base.displaySmall),
+          headlineLarge: jakarta(base.headlineLarge, fontWeight: FontWeight.w700),
+          headlineMedium: jakarta(
+            base.headlineMedium,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+          ),
+          headlineSmall: jakarta(
+            base.headlineSmall,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+          titleLarge: jakarta(
+            base.titleLarge,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+          titleMedium: jakarta(
+            base.titleMedium,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+          titleSmall: jakarta(
+            base.titleSmall,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+          bodyLarge: jakarta(
+            base.bodyLarge,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+          bodyMedium: jakarta(
+            base.bodyMedium,
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
+          ),
+          bodySmall: jakarta(
+            base.bodySmall,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: scheme.onSurfaceVariant,
+          ),
+          labelLarge: jakarta(
+            base.labelLarge,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+          labelMedium: jakarta(
+            base.labelMedium,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+          labelSmall: jakarta(
+            base.labelSmall,
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+        )
+        .apply(
+          bodyColor: scheme.onSurface,
+          displayColor: scheme.onSurface,
+        );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
       textTheme: textTheme,
+      scaffoldBackgroundColor: scaffoldBackground,
       appBarTheme: AppBarTheme(
+        toolbarHeight: 56,
+        backgroundColor: appBarBackground,
+        foregroundColor: appBarForeground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        titleTextStyle: textTheme.headlineSmall?.copyWith(color: scheme.onPrimary),
-        shape: Border(bottom: BorderSide(color: game.pixelBorder, width: 2)),
+        centerTitle: false,
+        titleTextStyle: jakarta(
+          base.titleLarge,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: appBarForeground,
+        ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: scheme.surfaceContainerLowest,
-        shape: pixelShape,
+        color: game.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
         margin: EdgeInsets.zero,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           textStyle: textTheme.labelLarge,
-          shape: pixelShape,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          backgroundColor: scheme.surfaceContainerLowest,
-          foregroundColor: scheme.onSurface,
+          side: BorderSide(color: game.outlineSubtle, width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           textStyle: textTheme.labelLarge,
-          side: BorderSide(color: game.pixelBorder, width: 2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: game.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: game.surfaceCard,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerLowest,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        border: inputBorder,
-        enabledBorder: inputBorder,
-        focusedBorder: inputBorder.copyWith(
-          borderSide: BorderSide(color: scheme.primary, width: 2),
+        fillColor: game.surfaceInput,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
         ),
-        errorBorder: inputBorder.copyWith(
-          borderSide: BorderSide(color: scheme.error, width: 2),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
         ),
       ),
-      dialogTheme: DialogThemeData(
-        elevation: 0,
-        backgroundColor: scheme.surface,
-        shape: pixelShape,
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+        ),
+        side: BorderSide(color: game.outlineSubtle),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: game.surfaceCard,
+        indicatorColor: scheme.primaryContainer,
+        elevation: 4,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return textTheme.labelMedium?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w700,
+            );
+          }
+          return textTheme.labelMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return IconThemeData(color: scheme.primary);
+          }
+          return IconThemeData(color: scheme.onSurfaceVariant);
+        }),
       ),
       extensions: <ThemeExtension<dynamic>>[game],
     );
@@ -175,69 +307,131 @@ class AppTheme {
 @immutable
 class GameColors extends ThemeExtension<GameColors> {
   const GameColors({
-    required this.questCard,
-    required this.onQuestCard,
-    required this.expBar,
-    required this.coin,
-    required this.heroHp,
-    required this.monsterHp,
-    required this.attackBuff,
-    required this.pixelBorder,
+    required this.surfaceCard,
+    required this.surfaceInput,
+    required this.outlineSubtle,
+    required this.progressTrack,
+    required this.cardShadow,
+    required this.heroHpFill,
+    required this.heroHpText,
+    required this.monsterHpFill,
+    required this.monsterHpText,
+    required this.goldBadgeFill,
+    required this.goldBadgeText,
+    required this.xpBadgeFill,
+    required this.xpBadgeText,
+    required this.buffBadgeFill,
+    required this.buffBadgeText,
+    required this.monsterStageBg,
+    required this.onMonsterStage,
+    required this.buttonDisabledFill,
+    required this.buttonDisabledText,
   });
 
   const GameColors.light()
-    : questCard = AppColors.cream,
-      onQuestCard = AppColors.inkBorder,
-      expBar = AppColors.gold,
-      coin = AppColors.gold,
-      heroHp = AppColors.crimsonHp,
-      monsterHp = AppColors.bossPurple,
-      attackBuff = AppColors.arcaneBlue,
-      pixelBorder = AppColors.inkBorder;
+      : surfaceCard = AppColors.surfaceCard,
+        surfaceInput = AppColors.surfaceInput,
+        outlineSubtle = AppColors.outlineSubtle,
+        progressTrack = const Color(0xFFE6E2EE),
+        cardShadow = const Color(0x142A1B4D),
+        heroHpFill = const Color(0xFF4CAF50),
+        heroHpText = const Color(0xFF2E7D32),
+        monsterHpFill = const Color(0xFFE53935),
+        monsterHpText = const Color(0xFFD32F2F),
+        goldBadgeFill = const Color(0xFFFFF3D1),
+        goldBadgeText = const Color(0xFFD98200),
+        xpBadgeFill = const Color(0xFFE3F2FD),
+        xpBadgeText = const Color(0xFF1565C0),
+        buffBadgeFill = const Color(0xFFFFF4CC),
+        buffBadgeText = const Color(0xFFC77700),
+        monsterStageBg = const Color(0xFF141318),
+        onMonsterStage = Colors.white,
+        buttonDisabledFill = const Color(0xFFE0DCE6),
+        buttonDisabledText = const Color(0xFF8E8A99);
 
   const GameColors.dark()
-    : questCard = const Color(0xFF3A3520),
-      onQuestCard = const Color(0xFFF2EBC8),
-      expBar = AppColors.gold,
-      coin = AppColors.gold,
-      heroHp = const Color(0xFFEF5350),
-      monsterHp = const Color(0xFFBA68C8),
-      attackBuff = const Color(0xFF4FC3F7),
-      pixelBorder = const Color(0xFF8E9285);
+      : surfaceCard = AppColors.surfaceCardDark,
+        surfaceInput = AppColors.surfaceInputDark,
+        outlineSubtle = const Color(0xFF3A3649),
+        progressTrack = const Color(0xFF322E40),
+        cardShadow = const Color(0x40000000),
+        heroHpFill = const Color(0xFF66BB6A),
+        heroHpText = const Color(0xFFA5D6A7),
+        monsterHpFill = const Color(0xFFEF5350),
+        monsterHpText = const Color(0xFFFF8A80),
+        goldBadgeFill = const Color(0xFF3D3014),
+        goldBadgeText = const Color(0xFFFFD54F),
+        xpBadgeFill = const Color(0xFF162B45),
+        xpBadgeText = const Color(0xFF90CAF9),
+        buffBadgeFill = const Color(0xFF3D2E12),
+        buffBadgeText = const Color(0xFFFFCA28),
+        monsterStageBg = const Color(0xFF141318),
+        onMonsterStage = Colors.white,
+        buttonDisabledFill = const Color(0xFF2D2A38),
+        buttonDisabledText = const Color(0xFF8E8A99);
 
-  final Color questCard;
-  final Color onQuestCard;
-  final Color expBar;
-  final Color coin;
-  final Color heroHp;
-  final Color monsterHp;
-  final Color attackBuff;
-  final Color pixelBorder;
-
-  List<BoxShadow> pixelShadow([double offset = 3]) => <BoxShadow>[
-    BoxShadow(color: pixelBorder, offset: Offset(offset, offset), blurRadius: 0),
-  ];
+  final Color surfaceCard;
+  final Color surfaceInput;
+  final Color outlineSubtle;
+  final Color progressTrack;
+  final Color cardShadow;
+  final Color heroHpFill;
+  final Color heroHpText;
+  final Color monsterHpFill;
+  final Color monsterHpText;
+  final Color goldBadgeFill;
+  final Color goldBadgeText;
+  final Color xpBadgeFill;
+  final Color xpBadgeText;
+  final Color buffBadgeFill;
+  final Color buffBadgeText;
+  final Color monsterStageBg;
+  final Color onMonsterStage;
+  final Color buttonDisabledFill;
+  final Color buttonDisabledText;
 
   @override
   GameColors copyWith({
-    Color? questCard,
-    Color? onQuestCard,
-    Color? expBar,
-    Color? coin,
-    Color? heroHp,
-    Color? monsterHp,
-    Color? attackBuff,
-    Color? pixelBorder,
+    Color? surfaceCard,
+    Color? surfaceInput,
+    Color? outlineSubtle,
+    Color? progressTrack,
+    Color? cardShadow,
+    Color? heroHpFill,
+    Color? heroHpText,
+    Color? monsterHpFill,
+    Color? monsterHpText,
+    Color? goldBadgeFill,
+    Color? goldBadgeText,
+    Color? xpBadgeFill,
+    Color? xpBadgeText,
+    Color? buffBadgeFill,
+    Color? buffBadgeText,
+    Color? monsterStageBg,
+    Color? onMonsterStage,
+    Color? buttonDisabledFill,
+    Color? buttonDisabledText,
   }) {
     return GameColors(
-      questCard: questCard ?? this.questCard,
-      onQuestCard: onQuestCard ?? this.onQuestCard,
-      expBar: expBar ?? this.expBar,
-      coin: coin ?? this.coin,
-      heroHp: heroHp ?? this.heroHp,
-      monsterHp: monsterHp ?? this.monsterHp,
-      attackBuff: attackBuff ?? this.attackBuff,
-      pixelBorder: pixelBorder ?? this.pixelBorder,
+      surfaceCard: surfaceCard ?? this.surfaceCard,
+      surfaceInput: surfaceInput ?? this.surfaceInput,
+      outlineSubtle: outlineSubtle ?? this.outlineSubtle,
+      progressTrack: progressTrack ?? this.progressTrack,
+      cardShadow: cardShadow ?? this.cardShadow,
+      heroHpFill: heroHpFill ?? this.heroHpFill,
+      heroHpText: heroHpText ?? this.heroHpText,
+      monsterHpFill: monsterHpFill ?? this.monsterHpFill,
+      monsterHpText: monsterHpText ?? this.monsterHpText,
+      goldBadgeFill: goldBadgeFill ?? this.goldBadgeFill,
+      goldBadgeText: goldBadgeText ?? this.goldBadgeText,
+      xpBadgeFill: xpBadgeFill ?? this.xpBadgeFill,
+      xpBadgeText: xpBadgeText ?? this.xpBadgeText,
+      buffBadgeFill: buffBadgeFill ?? this.buffBadgeFill,
+      buffBadgeText: buffBadgeText ?? this.buffBadgeText,
+      monsterStageBg: monsterStageBg ?? this.monsterStageBg,
+      onMonsterStage: onMonsterStage ?? this.onMonsterStage,
+      buttonDisabledFill: buttonDisabledFill ?? this.buttonDisabledFill,
+      buttonDisabledText: buttonDisabledText ?? this.buttonDisabledText,
     );
   }
 
@@ -245,14 +439,27 @@ class GameColors extends ThemeExtension<GameColors> {
   GameColors lerp(ThemeExtension<GameColors>? other, double t) {
     if (other is! GameColors) return this;
     return GameColors(
-      questCard: Color.lerp(questCard, other.questCard, t)!,
-      onQuestCard: Color.lerp(onQuestCard, other.onQuestCard, t)!,
-      expBar: Color.lerp(expBar, other.expBar, t)!,
-      coin: Color.lerp(coin, other.coin, t)!,
-      heroHp: Color.lerp(heroHp, other.heroHp, t)!,
-      monsterHp: Color.lerp(monsterHp, other.monsterHp, t)!,
-      attackBuff: Color.lerp(attackBuff, other.attackBuff, t)!,
-      pixelBorder: Color.lerp(pixelBorder, other.pixelBorder, t)!,
+      surfaceCard: Color.lerp(surfaceCard, other.surfaceCard, t)!,
+      surfaceInput: Color.lerp(surfaceInput, other.surfaceInput, t)!,
+      outlineSubtle: Color.lerp(outlineSubtle, other.outlineSubtle, t)!,
+      progressTrack: Color.lerp(progressTrack, other.progressTrack, t)!,
+      cardShadow: Color.lerp(cardShadow, other.cardShadow, t)!,
+      heroHpFill: Color.lerp(heroHpFill, other.heroHpFill, t)!,
+      heroHpText: Color.lerp(heroHpText, other.heroHpText, t)!,
+      monsterHpFill: Color.lerp(monsterHpFill, other.monsterHpFill, t)!,
+      monsterHpText: Color.lerp(monsterHpText, other.monsterHpText, t)!,
+      goldBadgeFill: Color.lerp(goldBadgeFill, other.goldBadgeFill, t)!,
+      goldBadgeText: Color.lerp(goldBadgeText, other.goldBadgeText, t)!,
+      xpBadgeFill: Color.lerp(xpBadgeFill, other.xpBadgeFill, t)!,
+      xpBadgeText: Color.lerp(xpBadgeText, other.xpBadgeText, t)!,
+      buffBadgeFill: Color.lerp(buffBadgeFill, other.buffBadgeFill, t)!,
+      buffBadgeText: Color.lerp(buffBadgeText, other.buffBadgeText, t)!,
+      monsterStageBg: Color.lerp(monsterStageBg, other.monsterStageBg, t)!,
+      onMonsterStage: Color.lerp(onMonsterStage, other.onMonsterStage, t)!,
+      buttonDisabledFill:
+          Color.lerp(buttonDisabledFill, other.buttonDisabledFill, t)!,
+      buttonDisabledText:
+          Color.lerp(buttonDisabledText, other.buttonDisabledText, t)!,
     );
   }
 }

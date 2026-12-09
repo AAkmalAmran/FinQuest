@@ -16,7 +16,7 @@
 | :--- | :--- |
 | `README.md` | Root guide: how to run `app/` and `server/`, folder overview, team division |
 | `docs/PRD.md` (this file) | Product overview, AI guardrails, monorepo structure, game math |
-| `docs/DESIGN.md` | Brand palette (Forest/Sage/Gold/Cream), WCAG contrast, Material 3 `AppTheme` & `GameColors` |
+| `docs/DESIGN.md` | Clean Material 3 Gamified Finance palette (Royal Purple / Soft Lavender), typography, & `GameColors` |
 | `docs/team-division.md` | Detailed 5-person role assignment, file ownership, Git branches, & weekly milestones |
 | `docs/requirements/fr.md` | Functional requirements (`FR1–FR15`) and acceptance criteria |
 | `docs/requirements/nfr.md` | Non-functional requirements (`NFR1–NFR9`), security/performance checklist, verification commands |
@@ -41,28 +41,27 @@
 | F1 | **Arena (Log + Battle)** | Offline (SQLite) | Log savings/expenses by category; monster battle; hero HP & level-down |
 | F2 | **Daily Budget & Reminder** | Offline (SQLite) | Per-category daily limits, progress bars, +25 HP/day regen, 20:00 WIB reminder |
 | F3 | **History & Full CRUD** | Offline (SQLite) | List, detail, edit, and delete (with confirmation + *Urungkan* undo) |
-| F4 | **Daily Mission (News)** | Online (NewsAPI) | Read up to 3 business articles/day (10s timer) for +50 attack buff |
-| F5 | **Account & Cloud Sync** | Optional Online (Express + MySQL) | Optional register/login in Profile; manual Backup & Restore across devices |
-| F6 | **Avatar Shop & Layered Hero** | Offline (SQLite) | Spend Gold in Profile on cosmetic gear (`hair`, `headgear`, `armor`, `weapon`) rendered as a layered pixel hero |
+| F4 | **Daily Mission (News)** | Online / Offline Fallback | Read up to 3 business/literacy articles/day (10s timer) for +50 Buff ATK; live search & Indonesian fallback |
+| F5 | **Account & Cloud Sync** | Offline Mock / Optional Express | Local offline mock auth & JSON snapshot Backup/Restore in Profile (ready for Express + MySQL) |
+| F6 | **Avatar Shop & Layered Hero** | Offline (SQLite) | Spend Gold in Profile on 9 equipment items (`armor`, `headgear`, `weapon`) with Bonus ATK & Shield% |
 
 ### Low-Fidelity Wireframes
 
 ```text
-ARENA (Default Start Screen)        RIWAYAT                       PROFIL (Includes Shop & Sync)
+ARENA (Default Start Screen)        QUEST & BERITA                TOKO & PROFIL
 ┌────────────────────────┐    ┌────────────────────────┐    ┌────────────────────────┐
-│ [Avatar] Pahlawan Lv 3 │    │ Riwayat Transaksi      │    │ [Avatar] Stats: Lv/Gold│
-│ HP Hero ████████░░ 80  │    │ ┌────────────────────┐ │    │ [Kustomisasi & Toko]   │
-│ ┌────────────────────┐ │    │ │↓ Makan siang       │ │    │ Anggaran Harian (bars) │
-│ │   (monster image)  │ │    │ │  Makan  -Rp 25.000 │ │    │ [Atur Batas Harian]    │
-│ │ Monster Kopi Susu  │ │    │ ├────────────────────┤ │    │ Pengingat Harian  [⏻]  │
-│ │ HP ██████░░░ 210   │ │    │ │↑ Tabungan          │ │    │ ┌────────────────────┐ │
-│ └────────────────────┘ │    │ │         +Rp 50.000 │ │    │ │ Akun & Cadangan    │ │
-│ [Nominal Transaksi   ] │    │ └────────────────────┘ │    │ │ [Masuk / Daftar]   │ │
-│ [Kategori ▼ Makan    ] │    │ (tap → Detail/Edit/Del)│    │ │ (or if logged in:) │ │
-│ Terpakai Rp 30k/50k    │    └────────────────────────┘    │ │ [Cadangkan]        │ │
-│ [Deskripsi           ] │                                  │ │ [Pulihkan] [Keluar]│ │
-│ [Catat Tabungan]       │    [Arena|Riwayat|Quest|Profil]  └────────────────────────┘
-│ [Catat Pengeluaran]    │
+│ [Avatar] Pahlawan Lv 3 │    │ Quest Harian (0/3)     │    │ [Avatar] Stats & ATK   │
+│ HP Hero ████████░░ 100 │    │ [Cari berita/tips... ] │    │ Toko Equipment (Inline)│
+│ ┌────────────────────┐ │    │ ┌────────────────────┐ │    │ Riwayat Terakhir (5)   │
+│ │   (monster stage)  │ │    │ │ Berita Literasi    │ │    │ [Lihat Semua >]        │
+│ │ Monster Kopi Susu  │ │    │ │        [+50 Buff]  │ │    │ Anggaran Harian (5 kat)│
+│ │ HP ██████░░░ 210   │ │    │ └────────────────────┘ │    │ Pengingat Harian  [⏻]  │
+│ └────────────────────┘ │    │ (10s timer -> Klaim)   │    │ Akun & Cadangan (Mock) │
+│ Pencatatan Keuangan    │    └────────────────────────┘    └────────────────────────┘
+│ [Nominal Uang (Rp)   ] │
+│ [Catatan / Alasan    ] │           [Arena | Quest & Berita | Toko & Profil]
+│ [Kategori Chips      ] │
+│ [Catat Tabungan][Keluar│
 └────────────────────────┘
 ```
 
@@ -70,19 +69,19 @@ ARENA (Default Start Screen)        RIWAYAT                       PROFIL (Includ
 
 ## 3. Strict Guardrails for AI Coding Assistants
 
-1. **State Management (`ChangeNotifier` + `provider` ONLY — P12 architecture):** Use a single `GameStore extends ChangeNotifier` (`app/lib/state/game_store.dart`). FORBIDDEN: `bloc`, `riverpod`, `get`, `mobx`, extra `ChangeNotifier` classes, or global mutable state. Read reactively via `context.select<GameStore, T>(...)` or `Selector` in `build()`; call actions via `context.read<GameStore>().method()` in callbacks. Keep local UI state (`TextEditingController`, `_isSubmitting`, tab index, `Timer`) in `StatefulWidget` + `setState()`.
+1. **State Management (`ChangeNotifier` + `provider` ONLY — P12 architecture):** Use a single `GameStore extends ChangeNotifier` (`app/lib/providers/game_store.dart`). FORBIDDEN: `bloc`, `riverpod`, `get`, `mobx`, extra `ChangeNotifier` classes, or global mutable state. Read reactively via `context.select<GameStore, T>(...)` or `Selector` in `build()`; call actions via `context.read<GameStore>().method()` in callbacks. Keep local UI state (`TextEditingController`, `_isSubmitting`, tab index, `Timer`) in `StatefulWidget` + `setState()`.
 2. **Storage & Backend Boundaries:**
    * Primary local DB: **`sqflite` + `path`** (`app/lib/services/database_helper.dart`).
-   * Optional remote sync & auth: **`http`** (`app/lib/services/auth_api_service.dart`, `app/lib/services/sync_api_service.dart`) + **`flutter_secure_storage`** (`app/lib/services/token_storage.dart`) talking to the **Express.js + MySQL** backend in `server/`.
+   * Offline-first Sync Stub (`app/lib/services/sync_service.dart` — `MockSyncService`) exports/imports local JSON snapshots (`finquest_mock_cloud_backup.json`), ready to be swapped with Express.js + MySQL REST endpoints.
    * FORBIDDEN: `firebase_*`, `cloud_firestore`, `hive`, `isar`, `drift`, `shared_preferences`.
-   * Only `app/lib/services/*.dart` may import `sqflite`, `http`, `flutter_secure_storage`, `flutter_local_notifications`, or `timezone`. **Only `GameStore`** calls `DatabaseHelper`, `SyncApiService`, `AuthApiService`, and `NotificationService`.
+   * Only `app/lib/services/*.dart` may import `sqflite`, `http`, or `flutter_local_notifications`. **Only `GameStore`** calls `DatabaseHelper`, `SyncService`, and `NotificationService`.
 3. **Atomic Write-Through (SQLite):** Every multi-table mutation (e.g., saving + monster HP + character stats) MUST run inside `db.transaction(...)`. Update SQLite first, then update in-memory state in `GameStore` (copy-on-change) and call `notifyListeners()`.
 4. **Locked Dependencies:**
-   * **Flutter (`app/pubspec.yaml`):** `flutter`, `provider`, `sqflite`, `path`, `http`, `intl`, `flutter_secure_storage`, `flutter_local_notifications`, `timezone`, `cached_network_image`.
+   * **Flutter (`app/pubspec.yaml`):** `flutter`, `provider`, `sqflite`, `path`, `http`, `intl`, `google_fonts`, `flutter_local_notifications`, `timezone`, `cached_network_image`.
    * **Express Server (`server/package.json`):** `express`, `mysql2`, `bcryptjs`, `jsonwebtoken`, `dotenv`, `cors`.
 5. **Single Source of Theme & Game Math:**
    * All colors, light/dark `ThemeData`, and `GameColors` `ThemeExtension` live ONLY in `app/lib/core/theme/app_theme.dart` (per `docs/DESIGN.md`). Never hardcode `Color(0x...)` or `Colors.xyz` in widgets.
-   * All game formulas live ONLY in `app/lib/core/constants/game_rules.dart`.
+   * All game formulas live ONLY in `app/lib/providers/game_rules.dart`.
 6. **Layout & Language:** Wrap every screen in `ResponsiveBody` (max width 600, centered). Every form screen/sheet must be scrollable (`SingleChildScrollView`; bottom sheets use `isScrollControlled: true` + `viewInsets.bottom`). Keep widgets ≤ ~150 lines. Code, comments, enums, and DB/JSON keys are **English**; all UI strings and API error messages are **Indonesian**.
 7. **Secrets & Server URL:** Never hardcode API keys or server IPs. Inject via `--dart-define`:
    * `API_URL` (default `http://10.0.2.2:8000`)
@@ -150,54 +149,49 @@ FinQuest/
     ├── pubspec.yaml
     ├── .gitignore                          # Flutter ignores (build/, .dart_tool/, key.properties)
     ├── assets/images/
-    │   ├── monster_kopi.png
-    │   ├── monster_belanja.png
-    │   ├── monster_ongkir.png
-    │   └── avatar/                         # Identical-canvas transparent pixel layers
-    │       ├── base_body.png
-    │       ├── hair_*.png
-    │       ├── headgear_*.png
+    │   ├── monster/
+    │   │   ├── monster_kopi.png
+    │   │   ├── monster_belanja.png
+    │   │   └── monster_sushi.png
+    │   └── avatar/                         # Identical-canvas transparent 2D Chibi PNG layers
+    │       ├── body_default.png
     │       ├── armor_*.png
+    │       ├── headgear_*.png
     │       └── weapon_*.png
     ├── lib/
     │   ├── main.dart
     │   ├── core/
-    │   │   ├── constants/
-    │   │   │   ├── api_endpoints.dart      # API_URL & NEWS_API_KEY via --dart-define
-    │   │   │   ├── avatar_catalog.dart     # Static cosmetic gear catalog (prices & paths)
-    │   │   │   └── game_rules.dart         # Constants + pure game math
-    │   │   ├── theme/
-    │   │   │   └── app_theme.dart          # AppColors, AppTheme (light/dark), GameColors
-    │   │   └── utils/
-    │   │       ├── formatters.dart         # formatRupiah, formatDate, dateKey, todayKey
-    │   │       └── validators.dart         # Indonesian form validators
+    │   │   └── theme/
+    │   │       └── app_theme.dart          # AppColors, AppTheme (light/dark), GameColors
+    │   ├── utils/
+    │   │   ├── formatters.dart             # formatRupiah, formatDate, dateKey, todayKey
+    │   │   └── validators.dart             # Indonesian form validators
     │   ├── models/
-    │   │   ├── avatar_item.dart            # AvatarSlot enum & AvatarItem model
+    │   │   ├── equipment_item.dart         # EquipmentSlot, EquipmentItem, EquipmentCatalog
     │   │   ├── monster.dart
-    │   │   ├── character.dart
-    │   │   ├── transaction_record.dart
-    │   │   ├── article.dart
+    │   │   ├── game_state.dart
+    │   │   ├── transaction_item.dart
+    │   │   ├── claimed_article.dart
+    │   │   ├── news_article.dart
     │   │   ├── budget.dart
-    │   │   ├── game_results.dart
-    │   │   └── user_session.dart           # Optional logged-in user info (id, displayName, email)
+    │   │   └── game_results.dart
     │   ├── services/
     │   │   ├── database_helper.dart        # SQLite (sqflite) CRUD, atomic transactions, export/import
-    │   │   ├── token_storage.dart          # flutter_secure_storage wrapper for Bearer token
-    │   │   ├── auth_api_service.dart       # Express API register, login, logout, me
-    │   │   ├── sync_api_service.dart       # Express API backup (POST) & restore (GET)
-    │   │   ├── news_service.dart           # NewsAPI HTTP GET
+    │   │   ├── sync_service.dart           # SyncService interface & MockSyncService (offline JSON)
+    │   │   ├── news_service.dart           # NewsAPI HTTP GET + Indonesian fallback articles
     │   │   └── notification_service.dart   # Daily 20:00 WIB local reminder
-    │   ├── state/
+    │   ├── providers/
+    │   │   ├── game_rules.dart             # Pure game math & equipment stat calculations
     │   │   └── game_store.dart             # Single ChangeNotifier store
     │   ├── screens/
-    │   │   ├── main_navigation_screen.dart # App entry (no forced login), 4-tab NavigationBar
+    │   │   ├── main_navigation_screen.dart # App entry (no forced login), 3-tab NavigationBar
     │   │   ├── arena/
     │   │   │   ├── arena_screen.dart
     │   │   │   └── widgets/
-    │   │   │       ├── hero_status.dart
-    │   │   │       ├── monster_display.dart
-    │   │   │       └── attack_form.dart
-    │   │   ├── history/
+    │   │   │       ├── hero_status_card.dart
+    │   │   │       ├── monster_battle_card.dart
+    │   │   │       └── inline_transaction_form.dart
+    │   │   ├── history/                    # Pushed from Profile ("Lihat Semua >")
     │   │   │   ├── history_screen.dart
     │   │   │   ├── transaction_detail_screen.dart
     │   │   │   └── transaction_edit_screen.dart
@@ -208,30 +202,30 @@ FinQuest/
     │   │   │       └── article_reader_sheet.dart
     │   │   └── profile/
     │   │       ├── profile_screen.dart
-    │   │       ├── login_screen.dart       # Pushed from Profile (optional)
-    │   │       ├── register_screen.dart    # Pushed from Login (optional)
     │   │       └── widgets/
-    │   │           ├── avatar_shop_sheet.dart
+    │   │           ├── equipment_shop_section.dart
     │   │           ├── budget_settings_sheet.dart
     │   │           └── cloud_sync_card.dart
     │   └── widgets/
-    │       ├── hero_avatar.dart            # Layered paper-doll Stack (FilterQuality.none)
+    │       ├── hero_avatar.dart            # Circular layered Stack with errorBuilder fallback
     │       ├── hp_bar.dart
-    │       └── responsive_body.dart
+    │       ├── soft_card.dart              # SoftCard & StatPillBadge (Clean M3)
+    │       ├── responsive_body.dart
+    │       └── state_view.dart             # AppLoadingView, AppEmptyView, AppErrorView
     └── test/
         ├── game_rules_test.dart
-        └── game_store_test.dart
+        └── widget_test.dart
 ```
 
 ---
 
-## 5. Core Game Rules (`app/lib/core/constants/game_rules.dart`)
+## 5. Core Game Rules (`app/lib/providers/game_rules.dart`)
 
 All game math runs locally in Dart using integer Rupiah:
 
-* **Monsters (fixed order):** `kopi` (*Monster Kopi Susu Mahal*, 300 HP) → `belanja` (*Monster Belanja Impulsif*, 800 HP) → `ongkir` (*Monster Ongkir Makanan*, 1500 HP).
+* **Monsters (fixed order):** `kopi` (*Monster Kopi Susu Mahal*, 300 HP) → `belanja` (*Monster Belanja Impulsif*, 800 HP) → `sushi` (*Monster Sushi Mewah*, 1500 HP).
 * **Saving ("Catat Tabungan"):**
-  * `baseDamage = max(1, amount ~/ 1000)`; `damage = isAdventureComplete ? 0 : baseDamage + attackBuff` (buff resets to 0 after real attack).
+  * `baseDamage = max(1, amount ~/ 1000)`; `damage = isAdventureComplete ? 0 : baseDamage + attackBuff + equipmentBonusAtk` (quest `attackBuff` resets to 0 after real attack).
   * `gold += amount ~/ 1000`; `exp += 10 + (amount ~/ 5000)`; `level = 1 + exp ~/ 100`.
   * `heroHp = min(100, heroHp + max(1, amount ~/ 5000))`.
   * Defeating a monster grants `+50 Gold` and `+50 EXP`.
@@ -239,12 +233,12 @@ All game math runs locally in Dart using integer Rupiah:
   * Default daily limits: `food: 50000`, `transport: 20000`, `entertainment: 30000`, `shopping: 50000`, `other: 30000` (min `1000`).
   * `newOverage = max(0, spentBefore + amount - limit) - max(0, spentBefore - limit)`.
   * If `newOverage == 0`: no penalty.
-  * If `newOverage > 0`: `hpLost = max(1, newOverage ~/ 1000)`; `monsterHeal = isAdventureComplete ? 0 : max(1, newOverage ~/ 2000)`.
+  * If `newOverage > 0`: `rawHpLost = max(1, newOverage ~/ 1000)`; `hpLost = max(1, (rawHpLost * (100 - min(75, shieldPercent)) / 100).round())`; `monsterHeal = isAdventureComplete ? 0 : max(1, newOverage ~/ 2000)`.
 * **Hero HP Depletion (`hp <= 0`):** If `level > 1`, `level -= 1` and `exp = (level - 1) * 100`; if `level == 1`, `exp = 0`. Refill `hp = 100`.
 * **Daily Rollover:** On new calendar day (`todayKey()`), regenerate `+25 HP` per elapsed day (capped at 100) and reset daily spent counters.
 * **Daily Mission (Quest):** Max 3 articles/day, 10s reading countdown, `+50` buff per unique URL, max buff `+150`.
 * **Financial Health Ratio:** `totalSaving / (totalSaving + totalExpense)` → `>= 0.70` *Sehat*, `0.40–0.69` *Waspada*, `< 0.40` *Boros*.
-* **Avatar Equipment Shop (Gold Sink):** Purely cosmetic items across 4 slots (`hair`, `headgear`, `armor`, `weapon`) in `avatar_catalog.dart`; buying requires `gold >= price` and deducts `gold` atomically; all 4 slots (including `hair`, allowing a bald hero) can be equipped/unequipped freely offline.
+* **Avatar Equipment Shop (Gold Sink):** 9 items across 3 slots (`armor`, `headgear`, `weapon`) in `equipment_item.dart` (`EquipmentCatalog`) granting `Bonus ATK` and `Proteksi Tameng %`. 3 starter items (`armor_tunic`, `headgear_bandana`, `weapon_wooden_shield`) are owned & equipped by default; buying requires `gold >= price` and deducts `gold` atomically.
 
 ---
 

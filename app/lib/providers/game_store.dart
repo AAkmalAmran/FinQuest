@@ -1,0 +1,614 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../models/budget.dart';
+import '../models/claimed_article.dart';
+import '../models/equipment_item.dart';
+import '../models/game_results.dart';
+import '../models/game_state.dart';
+import '../models/monster.dart';
+import '../models/news_article.dart';
+import '../models/transaction_item.dart';
+import '../services/database_helper.dart';
+import '../services/notification_service.dart';
+import '../services/sync_service.dart';
+import '../utils/formatters.dart';
+import 'game_rules.dart';
+
+class GameStore extends ChangeNotifier {
+  GameStore({
+    required DatabaseHelper databaseHelper,
+    required NotificationService notificationService,
+    required SyncService syncService,
+  })  : _db = databaseHelper,
+        _notifications = notificationService,
+        _sync = syncService;
+
+  final DatabaseHelper _db;
+  final NotificationService _notifications;
+  final SyncService _sync;
+  final Random _random = Random.secure();
+
+  bool _isLoading = true;
+  String? _errorMessage;
+  GameState _gameState = GameState.initial(todayKey());
+  List<Monster> _monsters = const [];
+  List<Budget> _budgets = const [];
+  List<TransactionItem> _transactions = const [];
+  List<ClaimedArticle> _claimedArticles = const [];
+  Map<ExpenseCategory, int> _todaySpentByCategory = {
+    for (final c in ExpenseCategory.values) c: 0,
+  };
+  int _totalSaving = 0;
+  int _totalExpense = 0;
+  MockUserSession? _session;
+  DateTime? _lastBackedUpAt;
+
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  GameState get gameState => _gameState;
+  List<Monster> get monsters => _monsters;
+  List<Budget> get budgets => _budgets;
+  List<TransactionItem> get transactions => _transactions;
+  List<ClaimedArticle> get claimedArticles => _claimedArticles;
+  Map<ExpenseCategory, int> get todaySpentByCategory => _todaySpentByCategory;
+  int get totalSaving => _totalSaving;
+  int get totalExpense => _totalExpense;
+  MockUserSession? get session => _session;
+  DateTime? get lastBackedUpAt => _lastBackedUpAt;
+
+  Monster get activeMonster {
+    for (final monster in _monsters) {
+      if (monster.id == _gameState.currentMonsterId) {
+        return monster;
+      }
+    }
+    if (_monsters.isNotEmpty) return _monsters.first;
+    return DatabaseHelper.defaultMonsters.first;
+  }
+
+  int get claimsTodayCount {
+    final today = todayKey();
+    return _claimedArticles.where((item) => item.claimedDate == today).length;
+  }
+
+  bool isArticleClaimed(String url) {
+    return _claimedArticles.any((item) => item.url == url);
+  }
+
+  int budgetLimitFor(ExpenseCategory category) {
+    for (final budget in _budgets) {
+      if (budget.category == category) return budget.dailyLimit;
+    }
+    return category.defaultLimit;
+  }
+
+  int spentTodayFor(ExpenseCategory category) {
+    return _todaySpentByCategory[category] ?? 0;
+  }
+
+  Future<void> init() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _reloadAllFromDb();
+      await checkDailyRollover();
+      _session = await _sync.getCurrentSession();
+      _lastBackedUpAt = await _sync.getLastBackupTime();
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = 'Gagal memuat data lokal. Coba lagi.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> _reloadAllFromDb() async {
+    final today = todayKey();
+    _gameState = await _db.loadGameState();
+    _monsters = List.unmodifiable(await _db.loadMonsters());
+    _budgets = List.unmodifiable(await _db.loadBudgets());
+    _transactions = List.unmodifiable(await _db.loadRecentTransactions());
+    _claimedArticles = List.unmodifiable(await _db.loadClaimedArticles());
+    _todaySpentByCategory = Map.unmodifiable(
+      await _db.loadTodaySpentByCategory(today),
+    );
+    final totals = await _db.loadTotals();
+    _totalSaving = totals.totalSaving;
+    _totalExpense = totals.totalExpense;
+  }
+
+  Future<void> checkDailyRollover() async {
+    final today = todayKey();
+    if (_gameState.lastRegenDate == today) return;
+
+    final lastDate = DateTime.tryParse(_gameState.lastRegenDate);
+    final todayDate = DateTime.tryParse(today);
+    if (lastDate != null &&
+        todayDate != null &&
+        todayDate.isBefore(lastDate)) {
+      return;
+    }
+
+    final regeneratedHp = GameRules.calculateDailyRegen(
+      lastRegenDate: _gameState.lastRegenDate,
+      todayDateKey: today,
+      currentHp: _gameState.hp,
+      maxHp: _gameState.maxHp,
+    );
+
+    final updatedState = _gameState.copyWith(
+      hp: regeneratedHp,
+      lastRegenDate: today,
+    );
+
+    await _db.saveGameState(updatedState);
+    _gameState = updatedState;
+    _todaySpentByCategory = Map.unmodifiable(
+      await _db.loadTodaySpentByCategory(today),
+    );
+    notifyListeners();
+  }
+
+  Future<SavingResult> recordSaving({
+    required int amount,
+    required String description,
+  }) async {
+    await checkDailyRollover();
+
+    final cleanDesc = description.trim().isEmpty
+        ? 'Tabungan'
+        : description.trim();
+    final now = DateTime.now();
+    final tx = TransactionItem(
+      id: _generateUuidV4(),
+      description: cleanDesc,
+      amount: amount,
+      type: TransactionType.saving,
+      category: null,
+      date: now,
+      dateKey: dateKey(now),
+    );
+
+    final isComplete = _gameState.isAdventureComplete;
+    final damage = GameRules.calculateSavingDamage(
+      amount: amount,
+      attackBuff: _gameState.attackBuff,
+      isAdventureComplete: isComplete,
+      equipmentBonusAtk: _gameState.equipmentBonusAtk,
+    );
+    var goldEarned = GameRules.calculateSavingGold(amount);
+    var expEarned = GameRules.calculateSavingExp(amount);
+    final healAmount = GameRules.calculateSavingHeroHeal(amount);
+    final nextHeroHp = min(_gameState.maxHp, _gameState.hp + healAmount);
+    final hpRestored = nextHeroHp - _gameState.hp;
+
+    Monster? updatedMonster;
+    var nextMonsterId = _gameState.currentMonsterId;
+    var nextAdventureComplete = isComplete;
+    String? defeatedMonsterName;
+
+    if (!isComplete) {
+      final current = activeMonster;
+      final remainingHp = max(0, current.currentHp - damage);
+      updatedMonster = current.copyWith(currentHp: remainingHp);
+
+      if (remainingHp == 0) {
+        defeatedMonsterName = current.name;
+        goldEarned += GameRules.defeatGoldBonus;
+        expEarned += GameRules.defeatExpBonus;
+
+        final nextIndex =
+            _monsters.indexWhere((m) => m.id == current.id) + 1;
+        if (nextIndex < _monsters.length) {
+          nextMonsterId = _monsters[nextIndex].id;
+        } else {
+          nextAdventureComplete = true;
+        }
+      }
+    }
+
+    final nextExp = _gameState.exp + expEarned;
+    final nextLevel = GameRules.levelFromExp(nextExp);
+    final leveledUp = nextLevel > _gameState.level;
+
+    final updatedState = _gameState.copyWith(
+      gold: _gameState.gold + goldEarned,
+      exp: nextExp,
+      level: nextLevel,
+      attackBuff: isComplete ? _gameState.attackBuff : 0,
+      hp: nextHeroHp,
+      currentMonsterId: nextMonsterId,
+      isAdventureComplete: nextAdventureComplete,
+    );
+
+    await _db.commitTransactionMutation(
+      gameState: updatedState,
+      updatedMonster: updatedMonster,
+      transaction: tx,
+    );
+
+    _gameState = updatedState;
+    if (updatedMonster != null) {
+      _monsters = List.unmodifiable([
+        for (final m in _monsters)
+          if (m.id == updatedMonster.id) updatedMonster else m,
+      ]);
+    }
+    _transactions = List.unmodifiable([tx, ..._transactions].take(100));
+    _totalSaving += amount;
+    notifyListeners();
+
+    return SavingResult(
+      damageDealt: damage,
+      goldEarned: goldEarned,
+      expEarned: expEarned,
+      heroHpRestored: hpRestored,
+      leveledUp: leveledUp,
+      newLevel: nextLevel,
+      defeatedMonsterName: defeatedMonsterName,
+      adventureCompleted: nextAdventureComplete && !isComplete,
+    );
+  }
+
+  Future<ExpenseResult> recordExpense({
+    required int amount,
+    required ExpenseCategory category,
+    required String description,
+  }) async {
+    await checkDailyRollover();
+
+    final cleanDesc = description.trim().isEmpty
+        ? category.label
+        : description.trim();
+    final now = DateTime.now();
+    final tx = TransactionItem(
+      id: _generateUuidV4(),
+      description: cleanDesc,
+      amount: amount,
+      type: TransactionType.expense,
+      category: category,
+      date: now,
+      dateKey: dateKey(now),
+    );
+
+    final limit = budgetLimitFor(category);
+    final spentBefore = spentTodayFor(category);
+    final overage = GameRules.newOverage(
+      limit: limit,
+      spentBefore: spentBefore,
+      amount: amount,
+    );
+    final rawHpLost = GameRules.calculateOverageHpLost(overage);
+    final hpLost = GameRules.calculateShieldedHpLost(
+      rawHpLost: rawHpLost,
+      shieldPercent: _gameState.shieldPercent,
+    );
+    final monsterHeal = GameRules.calculateMonsterHeal(
+      overage: overage,
+      isAdventureComplete: _gameState.isAdventureComplete,
+    );
+
+    final damageOutcome = hpLost > 0
+        ? GameRules.applyHeroDamage(
+            level: _gameState.level,
+            exp: _gameState.exp,
+            hp: _gameState.hp,
+            maxHp: _gameState.maxHp,
+            damage: hpLost,
+          )
+        : (
+            level: _gameState.level,
+            exp: _gameState.exp,
+            hp: _gameState.hp,
+            leveledDown: false,
+          );
+
+    Monster? updatedMonster;
+    if (monsterHeal > 0 && !_gameState.isAdventureComplete) {
+      final current = activeMonster;
+      updatedMonster = current.copyWith(
+        currentHp: min(current.maxHp, current.currentHp + monsterHeal),
+      );
+    }
+
+    final updatedState = _gameState.copyWith(
+      level: damageOutcome.level,
+      exp: damageOutcome.exp,
+      hp: damageOutcome.hp,
+    );
+
+    await _db.commitTransactionMutation(
+      gameState: updatedState,
+      updatedMonster: updatedMonster,
+      transaction: tx,
+    );
+
+    _gameState = updatedState;
+    if (updatedMonster != null) {
+      _monsters = List.unmodifiable([
+        for (final m in _monsters)
+          if (m.id == updatedMonster.id) updatedMonster else m,
+      ]);
+    }
+    _transactions = List.unmodifiable([tx, ..._transactions].take(100));
+    _todaySpentByCategory = Map.unmodifiable({
+      ..._todaySpentByCategory,
+      category: spentBefore + amount,
+    });
+    _totalExpense += amount;
+    notifyListeners();
+
+    return ExpenseResult(
+      overageAmount: overage,
+      hpLost: hpLost,
+      monsterHealed: monsterHeal,
+      leveledDown: damageOutcome.leveledDown,
+      newLevel: damageOutcome.level,
+    );
+  }
+
+  Future<void> restartAdventure() async {
+    final firstId = _monsters.isNotEmpty ? _monsters.first.id : 'kopi';
+    final resetState = _gameState.copyWith(
+      currentMonsterId: firstId,
+      isAdventureComplete: false,
+    );
+
+    await _db.restartAdventure(resetState);
+    _gameState = resetState;
+    _monsters = List.unmodifiable([
+      for (final m in _monsters) m.copyWith(currentHp: m.maxHp),
+    ]);
+    notifyListeners();
+  }
+
+  Future<void> switchMonster(String monsterId) async {
+    final index = _monsters.indexWhere((m) => m.id == monsterId);
+    if (index == -1) return;
+    final target = _monsters[index];
+    if (target.currentHp <= 0) {
+      await _db.resetMonsterHp(target.id, target.maxHp);
+      _monsters = List.unmodifiable([
+        for (final m in _monsters)
+          if (m.id == target.id) m.copyWith(currentHp: m.maxHp) else m,
+      ]);
+    }
+    final updated = _gameState.copyWith(
+      currentMonsterId: monsterId,
+      isAdventureComplete: false,
+    );
+    await _db.saveGameState(updated);
+    _gameState = updated;
+    notifyListeners();
+  }
+
+  Future<void> updateHeroName(String newName) async {
+    final trimmed = newName.trim();
+    if (trimmed.length < 2 || trimmed.length > 20) return;
+    final updated = _gameState.copyWith(heroName: trimmed);
+    await _db.saveGameState(updated);
+    _gameState = updated;
+    notifyListeners();
+  }
+
+  Future<void> updateTransaction(TransactionItem updated) async {
+    await _db.updateTransaction(updated);
+    await _reloadSummaryMetrics();
+    notifyListeners();
+  }
+
+  Future<void> deleteTransaction(TransactionItem item) async {
+    await _db.deleteTransaction(item.id);
+    await _reloadSummaryMetrics();
+    notifyListeners();
+  }
+
+  Future<void> restoreTransaction(TransactionItem item) async {
+    await _db.restoreTransaction(item);
+    await _reloadSummaryMetrics();
+    notifyListeners();
+  }
+
+  Future<void> _reloadSummaryMetrics() async {
+    _transactions = List.unmodifiable(await _db.loadRecentTransactions());
+    _todaySpentByCategory = Map.unmodifiable(
+      await _db.loadTodaySpentByCategory(todayKey()),
+    );
+    final totals = await _db.loadTotals();
+    _totalSaving = totals.totalSaving;
+    _totalExpense = totals.totalExpense;
+  }
+
+  Future<ArticleClaimResult> claimArticle(NewsArticle article) async {
+    if (isArticleClaimed(article.url)) {
+      return const ArticleClaimResult(
+        success: false,
+        message: 'Artikel ini sudah pernah diklaim sebelumnya.',
+      );
+    }
+    if (claimsTodayCount >= GameRules.maxQuestClaimsPerDay) {
+      return const ArticleClaimResult(
+        success: false,
+        message: 'Batas klaim harian (3 artikel) sudah tercapai.',
+      );
+    }
+    if (_gameState.attackBuff >= GameRules.maxAttackBuff) {
+      return const ArticleClaimResult(
+        success: false,
+        message: 'Attack Buff sudah penuh (+150 ATK). Gunakan di Arena!',
+      );
+    }
+
+    final nextBuff = min(
+      GameRules.maxAttackBuff,
+      _gameState.attackBuff + GameRules.questBuffPerArticle,
+    );
+    final buffAdded = nextBuff - _gameState.attackBuff;
+    final claimed = ClaimedArticle(
+      url: article.url,
+      claimedDate: todayKey(),
+    );
+    final updatedState = _gameState.copyWith(attackBuff: nextBuff);
+
+    await _db.claimArticleAndUpdateBuff(
+      article: claimed,
+      updatedState: updatedState,
+    );
+
+    _gameState = updatedState;
+    _claimedArticles = List.unmodifiable([..._claimedArticles, claimed]);
+    notifyListeners();
+
+    return ArticleClaimResult(
+      success: true,
+      message: 'Berhasil klaim +$buffAdded Attack Buff!',
+      buffAdded: buffAdded,
+    );
+  }
+
+  Future<PurchaseResult> purchaseEquipment(EquipmentItem item) async {
+    if (_gameState.ownedItems.contains(item.id)) {
+      return const PurchaseResult(
+        success: false,
+        message: 'Item ini sudah kamu miliki.',
+      );
+    }
+    if (_gameState.gold < item.price) {
+      return const PurchaseResult(
+        success: false,
+        message: 'Gold belum cukup untuk membeli item ini.',
+      );
+    }
+
+    final nextOwned = List<String>.unmodifiable([..._gameState.ownedItems, item.id]);
+    var nextState = _gameState.copyWith(
+      gold: _gameState.gold - item.price,
+      ownedItems: nextOwned,
+    );
+    nextState = _applyEquipSlot(nextState, item.slot, item.id);
+
+    await _db.saveGameState(nextState);
+    _gameState = nextState;
+    notifyListeners();
+
+    return PurchaseResult(
+      success: true,
+      message: '${item.name} berhasil dibeli dan dipasang!',
+    );
+  }
+
+  Future<void> equipItem(EquipmentSlot slot, String? itemId) async {
+    if (itemId != null && !_gameState.ownedItems.contains(itemId)) {
+      return;
+    }
+    final nextState = _applyEquipSlot(_gameState, slot, itemId);
+    await _db.saveGameState(nextState);
+    _gameState = nextState;
+    notifyListeners();
+  }
+
+  GameState _applyEquipSlot(
+    GameState state,
+    EquipmentSlot slot,
+    String? itemId,
+  ) {
+    return switch (slot) {
+      EquipmentSlot.armor => state.copyWith(equippedArmor: itemId),
+      EquipmentSlot.headgear => state.copyWith(equippedHeadgear: itemId),
+      EquipmentSlot.weapon => state.copyWith(equippedWeapon: itemId),
+    };
+  }
+
+  Future<void> updateBudgets(List<Budget> updatedBudgets) async {
+    await _db.updateBudgets(updatedBudgets);
+    _budgets = List.unmodifiable(updatedBudgets);
+    notifyListeners();
+  }
+
+  Future<bool> toggleReminder(bool enabled) async {
+    if (enabled) {
+      final granted = await _notifications.enableDailyReminder();
+      if (!granted) {
+        final reverted = _gameState.copyWith(reminderEnabled: false);
+        await _db.saveGameState(reverted);
+        _gameState = reverted;
+        notifyListeners();
+        return false;
+      }
+      final updated = _gameState.copyWith(reminderEnabled: true);
+      await _db.saveGameState(updated);
+      _gameState = updated;
+      notifyListeners();
+      return true;
+    }
+
+    await _notifications.cancelDailyReminder();
+    final updated = _gameState.copyWith(reminderEnabled: false);
+    await _db.saveGameState(updated);
+    _gameState = updated;
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> loginMock({
+    required String email,
+    required String password,
+  }) async {
+    _session = await _sync.login(email: email, password: password);
+    notifyListeners();
+  }
+
+  Future<void> registerMock({
+    required String displayName,
+    required String email,
+    required String password,
+  }) async {
+    _session = await _sync.register(
+      displayName: displayName,
+      email: email,
+      password: password,
+    );
+    final updated = _gameState.copyWith(heroName: displayName.trim());
+    await _db.saveGameState(updated);
+    _gameState = updated;
+    notifyListeners();
+  }
+
+  Future<void> logoutMock() async {
+    await _sync.logout();
+    _session = null;
+    notifyListeners();
+  }
+
+  Future<DateTime> backupToMockCloud() async {
+    final snapshot = await _db.exportSnapshot();
+    final timestamp = await _sync.backup(snapshot);
+    _lastBackedUpAt = timestamp;
+    notifyListeners();
+    return timestamp;
+  }
+
+  Future<void> restoreFromMockCloud() async {
+    final payload = await _sync.restore();
+    await _db.importSnapshot(payload);
+    await _reloadAllFromDb();
+    notifyListeners();
+  }
+
+  String _generateUuidV4() {
+    final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    String hex(int b) => b.toRadixString(16).padLeft(2, '0');
+    return '${hex(bytes[0])}${hex(bytes[1])}${hex(bytes[2])}${hex(bytes[3])}-'
+        '${hex(bytes[4])}${hex(bytes[5])}-'
+        '${hex(bytes[6])}${hex(bytes[7])}-'
+        '${hex(bytes[8])}${hex(bytes[9])}-'
+        '${hex(bytes[10])}${hex(bytes[11])}${hex(bytes[12])}${hex(bytes[13])}${hex(bytes[14])}${hex(bytes[15])}';
+  }
+}

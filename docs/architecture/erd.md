@@ -27,16 +27,17 @@ erDiagram
         integer is_adventure_complete "0 or 1"
         text last_regen_date "yyyy-MM-dd"
         integer reminder_enabled "0 or 1"
-        text equipped_hair "Nullable; default 'hair_default' (NULL = bald)"
-        text equipped_headgear "Nullable; NULL = none"
-        text equipped_armor "Nullable; NULL = starter outfit"
-        text equipped_weapon "Nullable; NULL = none"
-        text owned_items "JSON array string, default ['hair_default']"
+        text equipped_hair "Nullable; NULL = bald"
+        text equipped_headgear "Nullable; default 'headgear_bandana'"
+        text equipped_armor "Nullable; default 'armor_tunic'"
+        text equipped_weapon "Nullable; default 'weapon_wooden_shield'"
+        text owned_items "JSON array string, default starter 3 items"
     }
 
     MONSTERS {
-        text id PK "kopi | belanja | ongkir"
+        text id PK "kopi | belanja | sushi"
         text name
+        text description
         integer max_hp
         integer current_hp
         text asset_image_path
@@ -121,11 +122,11 @@ erDiagram
 | :--- | :--- | :--- |
 | `transactions.type` | `saving` | Tabungan |
 | `transactions.type` | `expense` | Pengeluaran |
-| `budgets.category` / `transactions.category` | `food` | Makan |
+| `budgets.category` / `transactions.category` | `food` | Makanan & Minuman |
 | | `transport` | Transportasi |
 | | `entertainment` | Hiburan |
 | | `shopping` | Belanja |
 | | `other` | Lainnya |
 | `monsters.id` | `kopi` | Monster Kopi Susu Mahal (300 HP) |
 | | `belanja` | Monster Belanja Impulsif (800 HP) |
-| | `ongkir` | Monster Ongkir Makanan (1500 HP) |
+| | `sushi` | Monster Sushi Mewah (1500 HP) |

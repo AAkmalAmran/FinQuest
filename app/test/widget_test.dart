@@ -1,22 +1,58 @@
-import 'package:finquest/main.dart';
-import 'package:finquest/state/game_store.dart';
+import 'package:finquest/core/theme/app_theme.dart';
+import 'package:finquest/models/equipment_item.dart';
+import 'package:finquest/models/game_state.dart';
+import 'package:finquest/widgets/hero_avatar.dart';
+import 'package:finquest/widgets/soft_card.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('FinQuest launches offline on Arena tab and opens Profil CloudSyncCard', (
-    WidgetTester tester,
+  testWidgets('HeroAvatar and StatPillBadge render under Clean M3 AppTheme', (
+    tester,
   ) async {
-    await tester.pumpWidget(FinQuestApp(store: GameStore.preview()));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        home: Builder(
+          builder: (context) {
+            final game = Theme.of(context).extension<GameColors>()!;
+            return Scaffold(
+              body: SoftCard(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const HeroAvatar(
+                      equippedArmorId: 'armor_tunic',
+                      equippedHeadgearId: 'headgear_bandana',
+                      equippedWeaponId: 'weapon_wooden_shield',
+                    ),
+                    StatPillBadge(
+                      label: '\$ 150',
+                      backgroundColor: game.goldBadgeFill,
+                      foregroundColor: game.goldBadgeText,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
 
-    expect(find.text('Arena FinQuest'), findsOneWidget);
-    expect(find.text('Arena Pertarungan'), findsOneWidget);
+    await tester.pump();
+    expect(find.byType(HeroAvatar), findsOneWidget);
+    expect(find.text('\$ 150'), findsOneWidget);
+  });
 
-    await tester.tap(find.text('Profil'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Profil Pahlawan'), findsOneWidget);
-    expect(find.text('Akun & Cadangan Cloud'), findsOneWidget);
-    expect(find.text('Masuk / Daftar'), findsOneWidget);
+  test('GameState default starter equipment and bonus calculations work', () {
+    final initial = GameState.initial('2026-12-09');
+    expect(initial.ownedItems, EquipmentCatalog.starterItemIds);
+    expect(initial.equippedArmor, 'armor_tunic');
+    expect(initial.equippedHeadgear, 'headgear_bandana');
+    expect(initial.equippedWeapon, 'weapon_wooden_shield');
+    expect(initial.equipmentBonusAtk, 5);
+    expect(initial.shieldPercent, 15);
   });
 }

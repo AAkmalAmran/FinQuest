@@ -17,12 +17,12 @@
 | FR7 | History | Offline | View transaction history (latest 100) and transaction detail |
 | FR8 | History | Offline | Edit existing transaction without recalculating past battle effects |
 | FR9 | History | Offline | Delete transaction with confirmation dialog and *Urungkan* undo |
-| FR10 | Quest | Online | Fetch business news from NewsAPI and open in-app reader sheet |
+| FR10 | Quest | Online / Offline | Fetch business news from NewsAPI (with Indonesian fallback) & live search |
 | FR11 | Quest | Online/Offline | Claim +50 attack buff after 10s countdown (max 3/day, cap +150) |
-| FR12 | Account | Optional Online | Register, login, and logout against MySQL REST API with secure token |
-| FR13 | Cloud Sync | Optional Online | Manual backup of local SQLite state & transactions to MySQL server |
-| FR14 | Cloud Sync | Optional Online | Manual restore from MySQL server overwriting local SQLite data |
-| FR15 | Avatar & Shop | Offline | Purchase cosmetic gear with Gold and equip/unequip layered hero avatar |
+| FR12 | Account | Offline Mock / Optional | Register/login/logout simulation in Profile (ready for Express + MySQL) |
+| FR13 | Cloud Sync | Offline Mock / Optional | Manual backup of local SQLite state & transactions as JSON snapshot |
+| FR14 | Cloud Sync | Offline Mock / Optional | Manual restore from JSON snapshot overwriting local SQLite data |
+| FR15 | Avatar & Shop | Offline | Purchase equipment with Gold (`Bonus ATK` & `Shield%`) & equip layered hero |
 
 ---
 
@@ -38,10 +38,10 @@
 - **Traceability:** NFR2, NFR7.
 
 ### FR2 Record Expense & Budget Penalty
-- **Requirement:** The user SHALL record an expense under one of 5 fixed categories (`food`, `transport`, `entertainment`, `shopping`, `other`).
+- **Requirement:** The user SHALL record an expense under one of 5 fixed categories (`food` / *Makanan & Minuman*, `transport`, `entertainment`, `shopping`, `other`).
 - **Acceptance criteria:**
-  - `AttackForm` displays live daily usage (*"Terpakai hari ini: Rp X / Rp Y"*) and predicted HP loss if the typed amount exceeds the limit.
-  - Only the newly exceeded amount (`GameRules.newOverage`) triggers penalties: `hpLost = max(1, newOverage ~/ 1000)` and `monsterHeal = max(1, newOverage ~/ 2000)` (0 if adventure complete).
+  - `InlineTransactionForm` displays live daily usage (*"Batas ... hari ini: Rp X / Rp Y"*) and predicted HP loss (after equipment `shieldPercent` mitigation) if the typed amount exceeds the limit.
+  - Only the newly exceeded amount (`GameRules.newOverage`) triggers penalties: `rawHpLost = max(1, newOverage ~/ 1000)`, mitigated by `shieldPercent` (min 1 HP if `rawHpLost > 0`), and `monsterHeal = max(1, newOverage ~/ 2000)` (0 if adventure complete).
   - Spending within or exactly equal to the limit causes zero penalty.
 - **Traceability:** NFR2, NFR7.
 
@@ -86,9 +86,10 @@
 ## 3. History & CRUD
 
 ### FR7 View Transaction History & Detail
-- **Requirement:** The user SHALL browse the latest 100 transactions newest-first and open a detail view for any item.
+- **Requirement:** The user SHALL browse the latest 100 transactions newest-first (via `"Lihat Semua >"` from `ProfileScreen`) and open a detail view for any item.
 - **Acceptance criteria:**
-  - `HistoryScreen` uses `ListView.builder` with loading and empty states (*"Belum ada transaksi. Mulai catat di Arena!"*).
+  - `ProfileScreen` displays up to 5 latest transactions with a `"Lihat Semua >"` button to push `HistoryScreen`.
+  - `HistoryScreen` uses `ListView.builder` with filter chips (`Semua`, `Tabungan`, `Pengeluaran`), loading, and empty states (*"Belum ada transaksi. Mulai catat di Arena!"*).
   - Tapping an item pushes `TransactionDetailScreen` showing description, formatted Rupiah, type, category (if expense), and Indonesian date/time.
 - **Traceability:** NFR1, NFR4.
 
@@ -160,12 +161,12 @@
 ## 6. Avatar Customization & Equipment Shop (Offline)
 
 ### FR15 Purchase & Equip Layered Avatar Equipment
-- **Requirement:** The user SHALL spend earned `gold` to purchase cosmetic avatar equipment from a local static catalog and equip or unequip items on their hero offline.
+- **Requirement:** The user SHALL spend earned `gold` to purchase equipment (`armor`, `headgear`, `weapon`) from a local static catalog (9 items) and equip or unequip owned items on their hero offline, gaining `Bonus ATK` and `Proteksi Tameng %` stats.
 - **Acceptance criteria:**
-  - Catalog defines items across 4 customizable slots (`hair`, `headgear`, `armor`, `weapon`) with integer Gold prices, including at least one free starter item (`hair_default`, `0 Gold`) owned on initial seed.
+  - Catalog defines 9 items across 3 customizable slots (`armor`, `headgear`, `weapon`) with integer Gold prices and `Bonus ATK` / `Proteksi Tameng %` stats; 3 starter items (`armor_tunic`, `headgear_bandana`, `weapon_wooden_shield`) are owned and equipped by default.
   - Buying an unowned item validates `gold >= price`, deducts `gold`, adds the item ID to `owned_items`, and equips it atomically in SQLite `game_state`.
-  - If `gold < price`, purchase is blocked with an Indonesian indicator/message (*"Gold belum cukup."*) and `gold` never becomes negative.
-  - Owned items can be equipped or unequipped (`NULL`, including unequipping `hair` for a bald hero) at any time, persisting to SQLite immediately.
-  - Both `ProfileScreen` and `ArenaScreen` (`HeroStatus`) render the hero using a layered paper-doll `Stack` (`base_body` → `armor` → `hair` → `headgear` → `weapon`) with `FilterQuality.none`, updating immediately via `GameStore`.
-  - Avatar ownership and equipped slots are included in `game_state` during cloud backup and restore (`FR13`, `FR14`).
+  - If `gold < price`, the item button displays disabled state (`Kurang`) and blocks purchase so `gold` never becomes negative.
+  - Owned items can be equipped or unequipped (`NULL`) at any time, persisting to SQLite immediately, and the hero name can be edited from `ProfileScreen`.
+  - Both `ProfileScreen` and `ArenaScreen` render the hero using a circular `HeroAvatar` layered `Stack` (`body_default` → `armor` → `headgear` → `weapon`), updating immediately via `GameStore`.
+  - Status `owned_items` and `equipped_*` are included in `game_state` during backup and restore (`FR13`, `FR14`).
 - **Traceability:** NFR2, NFR4, NFR7.
