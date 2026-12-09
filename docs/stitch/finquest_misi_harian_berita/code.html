@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_tab" name="shell-type"/>
+<title>Misi Harian &amp; Berita</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#5E35B1",
+            "primary-dark": "#4527A0",
+            "primary-soft": "#EDE7F6",
+            "surface-bg": "#F4F2F8",
+            "card-bg": "#FAF8FD",
+            "on-surface": "#1B1B20",
+            "on-surface-variant": "#6E6A7C",
+            "buff-bg": "#FFF4CC",
+            "buff-text": "#C77700",
+          },
+          fontFamily: {
+            sans: ["Plus Jakarta Sans", "sans-serif"],
+          },
+          boxShadow: {
+            "card-soft": "0 4px 12px rgba(42, 27, 77, 0.08)",
+            "nav-soft": "0 -2px 12px rgba(42, 27, 77, 0.06)",
+          },
+        },
+      },
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        width: 100vw;
+        margin: 0;
+        padding: 0;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: #F4F2F8;
+        color: #1B1B20;
+      }
+      body {
+        overscroll-behavior: none;
+        min-height: max(884px, 100dvh);
+      }
+      .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .pt-safe {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-surface-bg font-sans text-on-surface flex flex-col">
+<!-- 1. Solid Royal Purple AppBar (56px height) -->
+<header class="fixed top-0 w-full z-50 bg-primary pt-safe shadow-sm">
+<div class="h-14 px-4 flex items-center justify-between relative">
+<div class="w-10"></div>
+<h1 class="text-[18px] leading-[24px] font-bold text-white tracking-tight text-center">
+        Misi Harian &amp; Berita
+      </h1>
+<button aria-label="Muat ulang" class="w-10 h-10 flex items-center justify-center rounded-full text-white hover:bg-white/10 active:bg-white/20 transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]">refresh</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex flex-col w-full px-4 pt-14 pb-24">
+<div class="flex flex-col w-full gap-4 py-4">
+<!-- 2. Header Banner -->
+<section class="flex items-start gap-3.5 px-1 pt-1">
+<div class="shrink-0 w-12 h-12 rounded-full bg-primary flex items-center justify-center shadow-card-soft">
+<span class="material-symbols-outlined text-white text-[24px]" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<h2 class="text-[17px] leading-[22px] font-bold text-on-surface">
+            Quest Harian: Literasi Finansial
+          </h2>
+<p class="text-[13px] leading-[18px] text-on-surface-variant mt-1">
+            Baca berita ekonomi di bawah untuk klaim tambahan damage saat melawan monster!
+          </p>
+</div>
+</section>
+<!-- 3. Rounded Search Input Bar (14px radius) -->
+<section class="w-full">
+<div class="relative flex items-center w-full bg-card-bg rounded-[14px] shadow-card-soft border border-primary-soft/80">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] pl-3.5 pr-2">search</span>
+<input class="w-full bg-transparent border-0 py-3 pr-4 pl-0 text-[14px] text-on-surface placeholder:text-on-surface-variant focus:ring-0 focus:outline-none" placeholder="Cari topik berita / tips..." type="text"/>
+</div>
+</section>
+<!-- 4. Vertical List of 4 Rounded White-Lavender News Cards -->
+<section class="flex flex-col gap-3.5">
+<!-- Card 1 -->
+<article class="w-full bg-card-bg rounded-[18px] shadow-card-soft p-4 flex flex-col gap-2.5">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-soft text-primary-dark text-[11px] font-semibold">
+              Finansial Muda
+            </span>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-buff-bg text-buff-text text-[11px] font-bold">
+              +50 Buff ATK
+            </span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-[15px] leading-[21px] font-bold text-on-surface">
+              5 Trik Mahasiswa Atur Uang Saku Bulanan Tanpa Boncos
+            </h3>
+<p class="text-[13px] leading-[18px] text-on-surface-variant line-clamp-2">
+              Pelajari cara membagi pos pengeluaran mingguan, dana darurat, dan jajan agar saldo tetap aman hingga akhir bulan.
+            </p>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="text-[12px] text-on-surface-variant font-medium">21 Okt 2026</span>
+<a class="inline-flex items-center gap-0.5 text-[13px] font-bold text-primary hover:text-primary-dark transition-colors" href="#">
+<span>Baca &amp; Klaim</span>
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</a>
+</div>
+</article>
+<!-- Card 2 -->
+<article class="w-full bg-card-bg rounded-[18px] shadow-card-soft p-4 flex flex-col gap-2.5">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-soft text-primary-dark text-[11px] font-semibold">
+              Kompas Edukasi Finansial
+            </span>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-buff-bg text-buff-text text-[11px] font-bold">
+              +50 Buff ATK
+            </span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-[15px] leading-[21px] font-bold text-on-surface">
+              Strategi Menyiapkan Dana Darurat bagi Mahasiswa
+            </h3>
+<p class="text-[13px] leading-[18px] text-on-surface-variant line-clamp-2">
+              Mulai menyisihkan nominal kecil secara konsisten setiap minggu untuk menghadapi kebutuhan mendadak tanpa panik.
+            </p>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="text-[12px] text-on-surface-variant font-medium">20 Okt 2026</span>
+<a class="inline-flex items-center gap-0.5 text-[13px] font-bold text-primary hover:text-primary-dark transition-colors" href="#">
+<span>Baca &amp; Klaim</span>
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</a>
+</div>
+</article>
+<!-- Card 3 -->
+<article class="w-full bg-card-bg rounded-[18px] shadow-card-soft p-4 flex flex-col gap-2.5">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-soft text-primary-dark text-[11px] font-semibold">
+              Bisnis Indonesia
+            </span>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-buff-bg text-buff-text text-[11px] font-bold">
+              +50 Buff ATK
+            </span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-[15px] leading-[21px] font-bold text-on-surface">
+              Cara Membedakan Kebutuhan dan Keinginan Saat Belanja
+            </h3>
+<p class="text-[13px] leading-[18px] text-on-surface-variant line-clamp-2">
+              Gunakan aturan jeda 24 jam sebelum membeli barang non-esensial agar terhindar dari pengeluaran impulsif.
+            </p>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="text-[12px] text-on-surface-variant font-medium">19 Okt 2026</span>
+<a class="inline-flex items-center gap-0.5 text-[13px] font-bold text-primary hover:text-primary-dark transition-colors" href="#">
+<span>Baca &amp; Klaim</span>
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</a>
+</div>
+</article>
+<!-- Card 4 -->
+<article class="w-full bg-card-bg rounded-[18px] shadow-card-soft p-4 flex flex-col gap-2.5">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-soft text-primary-dark text-[11px] font-semibold">
+              CNBC Indonesia
+            </span>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-buff-bg text-buff-text text-[11px] font-bold">
+              +50 Buff ATK
+            </span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-[15px] leading-[21px] font-bold text-on-surface">
+              Dampak Inflasi Harian terhadap Pengeluaran Anak Kos
+            </h3>
+<p class="text-[13px] leading-[18px] text-on-surface-variant line-clamp-2">
+              Memahami kenaikan harga bahan pokok dan strategi cerdas memilih menu hemat tanpa mengurangi asupan gizi.
+            </p>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="text-[12px] text-on-surface-variant font-medium">18 Okt 2026</span>
+<a class="inline-flex items-center gap-0.5 text-[13px] font-bold text-primary hover:text-primary-dark transition-colors" href="#">
+<span>Baca &amp; Klaim</span>
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</a>
+</div>
+</article>
+</section>
+</div>
+</main>
+<!-- 5. Bottom Navigation Bar (3 items) -->
+<nav class="fixed bottom-0 w-full z-50 pb-safe bg-card-bg/95 backdrop-blur-md shadow-nav-soft border-t border-primary-soft/60">
+<div class="flex justify-around items-center h-20 px-4">
+<a class="flex flex-col items-center justify-center gap-1 flex-1 py-1.5 text-on-surface-variant hover:text-primary transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px]">swords</span>
+<span class="text-[11px] font-medium">Arena</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 flex-1 py-1.5" href="#">
+<div class="flex items-center justify-center px-4 py-1 rounded-full bg-primary-soft text-primary">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">assignment</span>
+</div>
+<span class="text-[11px] font-bold text-primary">Quest &amp; Berita</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 flex-1 py-1.5 text-on-surface-variant hover:text-primary transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px]">storefront</span>
+<span class="text-[11px] font-medium">Toko &amp; Profil</span>
+</a>
+</div>
+</nav>
+</body></html>

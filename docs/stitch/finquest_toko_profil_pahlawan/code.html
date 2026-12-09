@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Toko &amp; Profil Pahlawan - FinQuest</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#ffb371",
+            "secondary-container": "#e6e0ef",
+            "surface-container-low": "#f5f3f9",
+            "hero-hp": "#4CAF50",
+            "surface": "#faf8fe",
+            "buff-badge": "#C77700",
+            "surface-container-high": "#e9e7ed",
+            "on-secondary": "#ffffff",
+            "outline": "#7b7484",
+            "on-secondary-fixed-variant": "#484551",
+            "monster-hp": "#E53935",
+            "primary-fixed": "#eaddff",
+            "inverse-primary": "#d1bcff",
+            "inverse-surface": "#303035",
+            "on-surface-variant": "#494453",
+            "inverse-on-surface": "#f2f0f6",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#ffdcc2",
+            "secondary-fixed": "#e6e0ef",
+            "background": "#faf8fe",
+            "on-background": "#1b1b20",
+            "on-secondary-container": "#66636f",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#1c1a25",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-highest": "#e3e2e7",
+            "surface-variant": "#e3e2e7",
+            "surface-tint": "#6c45c0",
+            "on-surface": "#1b1b20",
+            "on-tertiary-fixed": "#2e1500",
+            "tertiary-container": "#7b4200",
+            "xp-badge": "#1565C0",
+            "outline-variant": "#cbc3d5",
+            "gold-badge": "#D98200",
+            "primary": "#461599",
+            "on-primary-fixed-variant": "#5429a7",
+            "tertiary": "#5a2f00",
+            "secondary": "#605d69",
+            "monster-stage": "#141318",
+            "on-tertiary": "#ffffff",
+            "on-error": "#ffffff",
+            "surface-container": "#efedf3",
+            "secondary-fixed-dim": "#c9c4d3",
+            "surface-bright": "#faf8fe",
+            "on-primary-fixed": "#24005b",
+            "primary-container": "#5e35b1",
+            "on-primary": "#ffffff",
+            "tertiary-fixed-dim": "#ffb77a",
+            "error": "#ba1a1a",
+            "on-primary-container": "#ceb8ff",
+            "primary-fixed-dim": "#d1bcff",
+            "surface-dim": "#dbd9df",
+            "on-tertiary-fixed-variant": "#6d3a00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "caption-meta": ["Plus Jakarta Sans"],
+            "body-regular": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "app-bar-title": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "item-title": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "pill-label": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "caption-meta": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-regular": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "app-bar-title": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "item-title": ["15px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "pill-label": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .card-shadow {
+      box-shadow: 0 4px 12px rgba(42, 27, 77, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface min-h-screen pb-24">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 w-full bg-primary-container dark:bg-primary shadow-sm dark:shadow-none">
+<div class="flex justify-between items-center w-full px-4 h-14 max-w-md mx-auto">
+<button aria-label="Perisai Pahlawan" class="text-on-primary p-1.5 rounded-full hover:bg-primary active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">shield</span>
+</button>
+<h1 class="font-app-bar-title text-app-bar-title text-on-primary tracking-tight text-center">
+        Toko &amp; Profil Pahlawan
+      </h1>
+<button aria-label="Notifikasi" class="relative text-on-primary p-1.5 rounded-full hover:bg-primary active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-gold-badge rounded-full"></span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="max-w-md mx-auto px-4 pt-4 space-y-4">
+<!-- Hero Profile Summary Card -->
+<section class="bg-surface rounded-[18px] p-4 card-shadow">
+<!-- Top Row -->
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3.5">
+<div class="w-16 h-16 rounded-full bg-primary-fixed flex items-center justify-center overflow-hidden shrink-0">
+<img alt="Avatar Pahlawan Hemat" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrDwx6wIjWnmAntLMAUlmXVogQrGR6B7VtpmsbD1h-wRmOZt52SnfYiiU7TJtZWpi76tnmNOZfJ7maHenfrN_EVKd_XJ7pfTLuI4hOu2nRqX8IicnC97SsaiFHSBKgXLGHuChscG1i_HhmR4ptDaGmCf8gFCT85lTNxr4vhN9IRwxKU2n0YGw55xEEWLPoraljW0ZFid9Bb8Ev76P7ixW3VLVdPFQsJkBsltHji5G_ncqw"/>
+</div>
+<div>
+<h2 class="font-card-title text-card-title text-on-surface">Pahlawan Hemat</h2>
+<p class="font-caption-meta text-caption-meta text-on-surface-variant mt-0.5">Level 1 • Finansial Warrior</p>
+</div>
+</div>
+<button aria-label="Ubah Profil" class="p-2 rounded-full text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+</div>
+<!-- Middle 3-Column Stat Row -->
+<div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-surface-container-high">
+<div class="flex flex-col items-center text-center p-2 rounded-xl bg-surface-container-low">
+<div class="flex items-center gap-1 text-gold-badge">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+<span class="font-item-title text-item-title text-on-surface">$ 150</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Koin Emas</span>
+</div>
+<div class="flex flex-col items-center text-center p-2 rounded-xl bg-surface-container-low">
+<div class="flex items-center gap-1 text-buff-badge">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<span class="font-item-title text-item-title text-on-surface">+20</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Bonus ATK</span>
+</div>
+<div class="flex flex-col items-center text-center p-2 rounded-xl bg-surface-container-low">
+<div class="flex items-center gap-1 text-xp-badge">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">shield</span>
+<span class="font-item-title text-item-title text-on-surface">15%</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Proteksi Tameng</span>
+</div>
+</div>
+<!-- Bottom Progress Bar -->
+<div class="mt-4">
+<div class="flex justify-between items-center mb-1.5">
+<span class="font-caption-meta text-caption-meta text-on-surface-variant">Status Darah Hero</span>
+<span class="font-caption-meta text-caption-meta text-on-surface font-semibold">100 / 100 HP (100%)</span>
+</div>
+<div class="w-full h-[10px] bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-hero-hp rounded-full transition-all duration-300" style="width: 100%;"></div>
+</div>
+</div>
+</section>
+<!-- Section Header: Perlengkapan & Toko Equipment -->
+<section class="pt-1">
+<div class="flex items-center justify-between gap-2 mb-3">
+<h2 class="font-card-title text-card-title text-on-surface">Perlengkapan &amp; Toko Equipment</h2>
+<span class="inline-flex items-center gap-1 bg-tertiary-fixed text-gold-badge font-pill-label text-pill-label px-3 py-1 rounded-full shrink-0">
+          $ 150 Gold
+        </span>
+</div>
+<!-- Category Filter Chips -->
+<div class="flex items-center gap-2 overflow-x-auto pb-1" id="category-chips">
+<button class="category-chip bg-primary-container text-on-primary font-pill-label text-pill-label px-4 py-1.5 rounded-full transition-all duration-200 active:scale-95 shrink-0" data-category="armor" type="button">
+          Armor
+        </button>
+<button class="category-chip bg-surface-container-lowest text-on-surface-variant border border-outline-variant font-pill-label text-pill-label px-4 py-1.5 rounded-full hover:bg-surface-container transition-all duration-200 active:scale-95 shrink-0" data-category="helm" type="button">
+          Helm &amp; Topi
+        </button>
+<button class="category-chip bg-surface-container-lowest text-on-surface-variant border border-outline-variant font-pill-label text-pill-label px-4 py-1.5 rounded-full hover:bg-surface-container transition-all duration-200 active:scale-95 shrink-0" data-category="senjata" type="button">
+          Senjata
+        </button>
+</div>
+<!-- Equipment Cards List -->
+<div class="space-y-3.5 mt-3.5" id="equipment-list">
+<!-- Card 1: Equipped -->
+<article class="equipment-card bg-surface rounded-[18px] p-4 card-shadow flex items-center justify-between gap-3" data-category="armor">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center shrink-0 text-primary-container">
+<span class="material-symbols-outlined text-[24px]">checkroom</span>
+</div>
+<div class="min-w-0">
+<h3 class="font-item-title text-item-title text-on-surface truncate">Tunik Kurir Pemula</h3>
+<p class="font-body-regular text-body-regular text-on-surface-variant line-clamp-2">Pakaian bawaan petualang hemat.</p>
+<span class="inline-block font-label-sm text-label-sm text-hero-hp font-semibold mt-1">Dimiliki</span>
+</div>
+</div>
+<button class="bg-primary-container text-on-primary font-pill-label text-pill-label px-4 py-2 rounded-full shrink-0 active:scale-95 transition-all duration-200" type="button">
+            Dipakai
+          </button>
+</article>
+<!-- Card 2: Purchasable -->
+<article class="equipment-card bg-surface rounded-[18px] p-4 card-shadow flex items-center justify-between gap-3" data-category="armor">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center shrink-0 text-primary-container">
+<span class="material-symbols-outlined text-[24px]">shield</span>
+</div>
+<div class="min-w-0">
+<h3 class="font-item-title text-item-title text-on-surface truncate">Rompi Kulit Penjelajah</h3>
+<p class="font-body-regular text-body-regular text-on-surface-variant line-clamp-2">Meningkatkan ketahanan anggaran +10%.</p>
+<span class="inline-block font-label-sm text-label-sm text-gold-badge font-semibold mt-1">Harga: 150 Gold</span>
+</div>
+</div>
+<button class="border border-primary-container text-primary-container font-pill-label text-pill-label px-5 py-2 rounded-full shrink-0 hover:bg-primary-fixed active:scale-95 transition-all duration-200" onclick="handleBuy(this)" type="button">
+            Beli
+          </button>
+</article>
+<!-- Card 3: Insufficient Gold -->
+<article class="equipment-card bg-surface rounded-[18px] p-4 card-shadow flex items-center justify-between gap-3" data-category="armor">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center shrink-0 text-primary-container">
+<span class="material-symbols-outlined text-[24px]">security</span>
+</div>
+<div class="min-w-0">
+<h3 class="font-item-title text-item-title text-on-surface truncate">Zirah Ksatria Emas</h3>
+<p class="font-body-regular text-body-regular text-on-surface-variant line-clamp-2">Perlindungan maksimal +25% dari godaan boros.</p>
+<span class="inline-block font-label-sm text-label-sm text-gold-badge font-semibold mt-1">Harga: 500 Gold</span>
+</div>
+</div>
+<button class="bg-surface-container-highest text-on-secondary-container font-pill-label text-pill-label px-4 py-2 rounded-full shrink-0 cursor-not-allowed" disabled="" type="button">
+            Kurang
+          </button>
+</article>
+</div>
+</section>
+<!-- Section Header: Riwayat Transaksi Terakhir -->
+<section class="pt-1 pb-2">
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-card-title text-card-title text-on-surface">Riwayat Transaksi Terakhir</h2>
+<a class="font-pill-label text-pill-label text-primary-container hover:underline flex items-center" href="#riwayat">
+          Lihat Semua &gt;
+        </a>
+</div>
+<div class="bg-surface rounded-[18px] p-4 card-shadow divide-y divide-surface-container-high">
+<div class="flex items-center justify-between pb-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-hero-hp">
+<span class="material-symbols-outlined text-[20px]">savings</span>
+</div>
+<div>
+<p class="font-item-title text-item-title text-on-surface">Tabungan Harian</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Hari ini • Quest Harian</p>
+</div>
+</div>
+<span class="font-item-title text-item-title text-hero-hp">+Rp 25.000</span>
+</div>
+<div class="flex items-center justify-between pt-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-monster-hp">
+<span class="material-symbols-outlined text-[20px]">local_cafe</span>
+</div>
+<div>
+<p class="font-item-title text-item-title text-on-surface">Kopi Susu</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Hari ini • Pengeluaran</p>
+</div>
+</div>
+<span class="font-item-title text-item-title text-monster-hp">-Rp 18.000</span>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface dark:bg-inverse-surface shadow-md dark:shadow-none">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1 hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#arena">
+<span class="material-symbols-outlined text-[22px]">swords</span>
+<span class="font-label-sm text-label-sm mt-0.5">Arena</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1 hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#quest-berita">
+<span class="material-symbols-outlined text-[22px]">assignment</span>
+<span class="font-label-sm text-label-sm mt-0.5">Quest &amp; Berita</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-secondary-container dark:bg-primary-container text-on-primary-fixed dark:text-on-primary-container rounded-full px-4 py-1 active:scale-95 transition-all duration-200" href="#toko-profil">
+<span class="material-symbols-outlined text-[22px] text-primary-container" style="font-variation-settings: 'FILL' 1;">storefront</span>
+<span class="font-label-sm text-label-sm text-primary-container font-bold mt-0.5">Toko &amp; Profil</span>
+</a>
+</nav>
+<script>
+    const chips = document.querySelectorAll('.category-chip');
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        chips.forEach(c => {
+          c.classList.remove('bg-primary-container', 'text-on-primary');
+          c.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'border', 'border-outline-variant');
+        });
+        chip.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'border', 'border-outline-variant');
+        chip.classList.add('bg-primary-container', 'text-on-primary');
+      });
+    });
+
+    function handleBuy(btn) {
+      btn.textContent = 'Dimiliki';
+      btn.classList.remove('border', 'border-primary-container', 'text-primary-container', 'hover:bg-primary-fixed');
+      btn.classList.add('bg-primary-container', 'text-on-primary');
+    }
+  </script>
+</body></html>
