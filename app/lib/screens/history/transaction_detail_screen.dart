@@ -44,7 +44,7 @@ class TransactionDetailScreen extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
     await context.read<GameStore>().deleteTransaction(current);
     if (!context.mounted) return;
-    Navigator.of(context).pop('deleted');
+    Navigator.of(context).pop(current);
   }
 
   @override
@@ -95,8 +95,13 @@ class TransactionDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     _DetailRow(
-                      label: 'Catatan',
+                      label: 'Deskripsi',
                       value: current.description,
+                    ),
+                    const SizedBox(height: 10),
+                    _DetailRow(
+                      label: 'Tipe',
+                      value: current.type.label,
                     ),
                     const SizedBox(height: 10),
                     if (!isSaving && current.category != null) ...[
@@ -107,7 +112,7 @@ class TransactionDetailScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                     ],
                     _DetailRow(
-                      label: 'Waktu',
+                      label: 'Tanggal & Waktu',
                       value: formatDate(current.date),
                     ),
                   ],
