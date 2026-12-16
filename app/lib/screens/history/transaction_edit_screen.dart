@@ -63,7 +63,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     final updated = widget.transaction.copyWith(
       amount: amount,
       description: desc,
-      category: isExpense ? _category : null,
+      category: isExpense ? (_category ?? ExpenseCategory.other) : null,
     );
 
     await context.read<GameStore>().updateTransaction(updated);
@@ -106,7 +106,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Tipe (${widget.transaction.type.label}) & tanggal (${formatDate(widget.transaction.date)}) bersifat tetap. Mengubah transaksi memperbarui anggaran & total tanpa menghitung ulang efek pertarungan lama.',
+                          'Mengubah transaksi tidak akan menghitung ulang efek pertempuran (HP/XP/Emas) yang sudah terjadi.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onPrimaryContainer,
                           ),
@@ -116,6 +116,24 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: widget.transaction.type.label,
+                  readOnly: true,
+                  enabled: false,
+                  decoration: const InputDecoration(
+                    labelText: 'Tipe Transaksi (Tetap)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: formatDate(widget.transaction.date),
+                  readOnly: true,
+                  enabled: false,
+                  decoration: const InputDecoration(
+                    labelText: 'Tanggal & Waktu (Tetap)',
+                  ),
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _amountController,
                   keyboardType: TextInputType.number,
@@ -128,24 +146,40 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                 ),
                 if (isExpense) ...[
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<ExpenseCategory>(
-                    initialValue: _category ?? ExpenseCategory.other,
-                    decoration: const InputDecoration(
-                      labelText: 'Kategori Pengeluaran',
+                  Text(
+                    'Kategori Pengeluaran',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                    items: ExpenseCategory.values
-                        .map(
-                          (cat) => DropdownMenuItem(
-                            value: cat,
-                            child: Text(cat.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _category = value);
-                      }
-                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: ExpenseCategory.values.map((category) {
+                      final selected =
+                          (_category ?? ExpenseCategory.other) == category;
+                      return ChoiceChip(
+                        avatar: Icon(
+                          category.icon,
+                          size: 16,
+                          color: selected
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                        label: Text(category.label),
+                        selected: selected,
+                        selectedColor: scheme.primaryContainer,
+                        labelStyle: theme.textTheme.labelMedium?.copyWith(
+                          color: selected
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurface,
+                        ),
+                        onSelected: (_) {
+                          setState(() => _category = category);
+                        },
+                      );
+                    }).toList(),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -153,15 +187,30 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                   controller: _descController,
                   maxLength: GameRules.maxDescriptionLength,
                   decoration: const InputDecoration(
-                    labelText: 'Catatan',
+                    labelText: 'Deskripsi',
                   ),
                   validator: Validators.validateDescription,
                 ),
                 const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: _isSaving ? null : _save,
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Simpan Perubahan'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _isSaving
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        child: const Text('Batal'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _isSaving ? null : _save,
+                        icon: const Icon(Icons.save_outlined),
+                        label: const Text('Simpan Perubahan'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
