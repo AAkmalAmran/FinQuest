@@ -198,7 +198,7 @@ function buildValidV2Payload(overrides = {}) {
     monsters: [
       { id: 'kopi', current_hp: 180 },
       { id: 'belanja', current_hp: 800 },
-      { id: 'ongkir', current_hp: 1500 },
+      { id: 'sushi', current_hp: 1500 },
     ],
     budgets: {
       food: 50000,
@@ -503,6 +503,32 @@ describe('FinQuest Cloud Sync API (/api/v1/sync)', () => {
     });
     assert.equal(restoreRes.status, 200);
     assert.deepEqual(restoreRes.body.payload, v1Payload);
+  });
+
+  it('maps legacy monster id ongkir to sushi during backup normalization', async () => {
+    const legacyPayload = buildValidV2Payload({
+      monsters: [
+        { id: 'kopi', current_hp: 180 },
+        { id: 'belanja', current_hp: 800 },
+        { id: 'ongkir', current_hp: 1500 },
+      ],
+    });
+    legacyPayload.game_state.current_monster_id = 'ongkir';
+
+    const backupRes = await requestJson('/api/v1/sync/backup', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${userAToken}` },
+      body: JSON.stringify(legacyPayload),
+    });
+    assert.equal(backupRes.status, 200);
+
+    const restoreRes = await requestJson('/api/v1/sync/restore', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${userAToken}` },
+    });
+    assert.equal(restoreRes.status, 200);
+    assert.equal(restoreRes.body.payload.game_state.current_monster_id, 'sushi');
+    assert.equal(restoreRes.body.payload.monsters[2].id, 'sushi');
   });
 
   it('enforces strict JWT user_id isolation and ignores spoofed user_id in body or query', async () => {
