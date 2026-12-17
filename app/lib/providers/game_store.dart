@@ -10,9 +10,12 @@ import '../models/game_state.dart';
 import '../models/monster.dart';
 import '../models/news_article.dart';
 import '../models/transaction_item.dart';
+import '../models/user_session.dart';
+import '../services/auth_api_service.dart';
 import '../services/database_helper.dart';
 import '../services/notification_service.dart';
-import '../services/sync_service.dart';
+import '../services/sync_api_service.dart';
+import '../services/token_storage.dart';
 import '../utils/formatters.dart';
 import 'game_rules.dart';
 
@@ -20,14 +23,20 @@ class GameStore extends ChangeNotifier {
   GameStore({
     required DatabaseHelper databaseHelper,
     required NotificationService notificationService,
-    required SyncService syncService,
+    TokenStorage? tokenStorage,
+    AuthApiService? authApiService,
+    SyncApiService? syncApiService,
   })  : _db = databaseHelper,
         _notifications = notificationService,
-        _sync = syncService;
+        _tokenStorage = tokenStorage ?? const TokenStorage(),
+        _authApi = authApiService ?? AuthApiService(),
+        _syncApi = syncApiService ?? SyncApiService();
 
   final DatabaseHelper _db;
   final NotificationService _notifications;
-  final SyncService _sync;
+  final TokenStorage _tokenStorage;
+  final AuthApiService _authApi;
+  final SyncApiService _syncApi;
   final Random _random = Random.secure();
 
   bool _isLoading = true;
@@ -42,8 +51,7 @@ class GameStore extends ChangeNotifier {
   };
   int _totalSaving = 0;
   int _totalExpense = 0;
-  MockUserSession? _session;
-  DateTime? _lastBackedUpAt;
+  UserSession? _session;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -55,8 +63,8 @@ class GameStore extends ChangeNotifier {
   Map<ExpenseCategory, int> get todaySpentByCategory => _todaySpentByCategory;
   int get totalSaving => _totalSaving;
   int get totalExpense => _totalExpense;
-  MockUserSession? get session => _session;
-  DateTime? get lastBackedUpAt => _lastBackedUpAt;
+  UserSession? get session => _session;
+  DateTime? get lastBackedUpAt => _session?.lastBackedUpAt;
 
   Monster get activeMonster {
     for (final monster in _monsters) {
@@ -96,14 +104,27 @@ class GameStore extends ChangeNotifier {
     try {
       await _reloadAllFromDb();
       await checkDailyRollover();
-      _session = await _sync.getCurrentSession();
-      _lastBackedUpAt = await _sync.getLastBackupTime();
       _isLoading = false;
       notifyListeners();
     } catch (e) {
       _isLoading = false;
       _errorMessage = 'Gagal memuat data lokal. Coba lagi.';
       notifyListeners();
+      return;
+    }
+
+    final token = await _tokenStorage.readToken();
+    if (token == null || token.isEmpty) return;
+
+    try {
+      _session = await _authApi.me(token);
+      notifyListeners();
+    } on ApiException catch (err) {
+      if (err.isUnauthorized) {
+        await _tokenStorage.deleteToken();
+        _session = null;
+        notifyListeners();
+      }
     }
   }
 
@@ -555,49 +576,84 @@ class GameStore extends ChangeNotifier {
     return true;
   }
 
-  Future<void> loginMock({
-    required String email,
-    required String password,
-  }) async {
-    _session = await _sync.login(email: email, password: password);
+  Future<void> login(String email, String password) async {
+    final auth = await _authApi.login(email: email, password: password);
+    await _tokenStorage.saveToken(auth.token);
+    var nextSession = auth.user;
+    try {
+      nextSession = await _authApi.me(auth.token);
+    } on ApiException {
+      // Fall back to login response user if /me fails transiently.
+    }
+    _session = nextSession;
     notifyListeners();
   }
 
-  Future<void> registerMock({
-    required String displayName,
-    required String email,
-    required String password,
-  }) async {
-    _session = await _sync.register(
-      displayName: displayName,
+  Future<void> register(
+    String displayName,
+    String email,
+    String password,
+  ) async {
+    final trimmedName = displayName.trim();
+    final auth = await _authApi.register(
+      displayName: trimmedName,
       email: email,
       password: password,
     );
-    final updated = _gameState.copyWith(heroName: displayName.trim());
-    await _db.saveGameState(updated);
-    _gameState = updated;
+    await _tokenStorage.saveToken(auth.token);
+    if (trimmedName.isNotEmpty) {
+      final updated = _gameState.copyWith(heroName: trimmedName);
+      await _db.saveGameState(updated);
+      _gameState = updated;
+    }
+    _session = auth.user;
     notifyListeners();
   }
 
-  Future<void> logoutMock() async {
-    await _sync.logout();
+  Future<void> logout() async {
+    final token = await _tokenStorage.readToken();
+    if (token != null && token.isNotEmpty) {
+      try {
+        await _authApi.logout(token);
+      } on ApiException {
+        // Always clear local session token even when server is unreachable.
+      }
+    }
+    await _tokenStorage.deleteToken();
     _session = null;
     notifyListeners();
   }
 
-  Future<DateTime> backupToMockCloud() async {
-    final snapshot = await _db.exportSnapshot();
-    final timestamp = await _sync.backup(snapshot);
-    _lastBackedUpAt = timestamp;
+  Future<void> backupToCloud() async {
+    final token = await _requireToken();
+    final payload = await _db.exportSnapshot();
+    final result = await _syncApi.backup(token: token, payload: payload);
+    _session = _session?.copyWith(
+      lastBackedUpAt: result.backedUpAt ?? DateTime.now(),
+    );
     notifyListeners();
-    return timestamp;
   }
 
-  Future<void> restoreFromMockCloud() async {
-    final payload = await _sync.restore();
-    await _db.importSnapshot(payload);
+  Future<void> restoreFromCloud() async {
+    final token = await _requireToken();
+    final result = await _syncApi.restore(token: token);
+    await _db.importSnapshot(result.payload);
     await _reloadAllFromDb();
+    if (result.backedUpAt != null) {
+      _session = _session?.copyWith(lastBackedUpAt: result.backedUpAt);
+    }
     notifyListeners();
+  }
+
+  Future<String> _requireToken() async {
+    final token = await _tokenStorage.readToken();
+    if (token == null || token.isEmpty) {
+      throw const ApiException(
+        'Sesi tidak ditemukan. Silakan masuk kembali.',
+        statusCode: 401,
+      );
+    }
+    return token;
   }
 
   String _generateUuidV4() {

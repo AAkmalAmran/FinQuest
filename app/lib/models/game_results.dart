@@ -60,18 +60,6 @@ class PurchaseResult {
   final String message;
 }
 
-class MockUserSession {
-  const MockUserSession({
-    required this.id,
-    required this.displayName,
-    required this.email,
-  });
-
-  final int id;
-  final String displayName;
-  final String email;
-}
-
 class NewsFetchResult {
   const NewsFetchResult({
     required this.articles,

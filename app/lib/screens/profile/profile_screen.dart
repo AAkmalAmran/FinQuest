@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../models/budget.dart';
 import '../../models/game_state.dart';
 import '../../models/transaction_item.dart';
+import '../../models/user_session.dart';
 import '../../providers/game_rules.dart';
 import '../../providers/game_store.dart';
 import '../../utils/formatters.dart';
@@ -124,6 +125,7 @@ class ProfileScreen extends StatelessWidget {
         );
     final totalSaving = context.select<GameStore, int>((s) => s.totalSaving);
     final totalExpense = context.select<GameStore, int>((s) => s.totalExpense);
+    final session = context.select<GameStore, UserSession?>((s) => s.session);
 
     final healthLabel =
         GameRules.financialHealthLabel(totalSaving, totalExpense);
@@ -516,7 +518,22 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        const CloudSyncCard(),
+                        CloudSyncCard(
+                          session: session,
+                          onLogin: (email, password) =>
+                              context.read<GameStore>().login(email, password),
+                          onRegister: (name, email, password) =>
+                              context.read<GameStore>().register(
+                                name,
+                                email,
+                                password,
+                              ),
+                          onBackup: () =>
+                              context.read<GameStore>().backupToCloud(),
+                          onRestore: () =>
+                              context.read<GameStore>().restoreFromCloud(),
+                          onLogout: () => context.read<GameStore>().logout(),
+                        ),
                       ],
                     ),
                   ),
