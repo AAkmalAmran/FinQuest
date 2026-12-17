@@ -3,7 +3,12 @@ const db = require('../config/db');
 const UNAUTHORIZED_MESSAGE =
   'Sesi tidak valid atau telah berakhir. Silakan masuk kembali.';
 
-const VALID_MONSTER_IDS = ['kopi', 'belanja', 'ongkir'];
+const VALID_MONSTER_IDS = ['kopi', 'belanja', 'sushi'];
+const LEGACY_MONSTER_ALIASES = { ongkir: 'sushi' };
+
+function normalizeMonsterId(id) {
+  return LEGACY_MONSTER_ALIASES[id] ?? id;
+}
 const VALID_CATEGORIES = [
   'food',
   'transport',
@@ -106,7 +111,10 @@ function validateGameState(rawGameState, schemaVersion, errors) {
     );
   }
 
-  if (!VALID_MONSTER_IDS.includes(rawGameState.current_monster_id)) {
+  const normalizedCurrentMonsterId = normalizeMonsterId(
+    rawGameState.current_monster_id,
+  );
+  if (!VALID_MONSTER_IDS.includes(normalizedCurrentMonsterId)) {
     addError(
       errors,
       'game_state.current_monster_id',
@@ -149,7 +157,7 @@ function validateGameState(rawGameState, schemaVersion, errors) {
     attack_buff: rawGameState.attack_buff,
     hp: rawGameState.hp,
     max_hp: rawGameState.max_hp,
-    current_monster_id: rawGameState.current_monster_id,
+    current_monster_id: normalizedCurrentMonsterId,
     is_adventure_complete: rawGameState.is_adventure_complete,
     last_regen_date: rawGameState.last_regen_date,
     reminder_enabled: rawGameState.reminder_enabled,
@@ -230,12 +238,13 @@ function validateMonsters(rawMonsters, errors) {
       continue;
     }
 
-    if (!VALID_MONSTER_IDS.includes(item.id)) {
+    const normalizedId = normalizeMonsterId(item.id);
+    if (!VALID_MONSTER_IDS.includes(normalizedId)) {
       addError(errors, `monsters[${i}].id`, 'ID monster tidak valid.');
-    } else if (seenIds.has(item.id)) {
+    } else if (seenIds.has(normalizedId)) {
       addError(errors, `monsters[${i}].id`, 'ID monster tidak boleh duplikat.');
     } else {
-      seenIds.add(item.id);
+      seenIds.add(normalizedId);
     }
 
     if (!Number.isInteger(item.current_hp) || item.current_hp < 0) {
@@ -247,7 +256,7 @@ function validateMonsters(rawMonsters, errors) {
     }
 
     sanitizedMonsters.push({
-      id: item.id,
+      id: normalizedId,
       current_hp: item.current_hp,
     });
   }
@@ -256,7 +265,7 @@ function validateMonsters(rawMonsters, errors) {
     addError(
       errors,
       'monsters',
-      'Daftar monster harus mencakup kopi, belanja, dan ongkir.',
+      'Daftar monster harus mencakup kopi, belanja, dan sushi.',
     );
   }
 
