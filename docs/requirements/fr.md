@@ -58,7 +58,7 @@
 - **Requirement:** Defeating a monster SHALL grant victory rewards and advance to the next monster; defeating all 3 SHALL allow restarting the adventure.
 - **Acceptance criteria:**
   - Finishing blow awards `+50 Gold` and `+50 EXP` in the same SQLite transaction and shows a non-dismissible victory dialog.
-  - After Monster 3 (`ongkir`), an end-state card appears with **"Mulai Petualangan Baru"** while the transaction form remains usable.
+  - After Monster 3 (`sushi`), an end-state card appears with **"Mulai Petualangan Baru"** while the transaction form remains usable.
 - **Traceability:** NFR2, NFR4.
 
 ---

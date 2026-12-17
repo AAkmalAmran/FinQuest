@@ -30,12 +30,12 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 - [x] `server/database/schema.sql` (`users` and `user_backups` MySQL tables)
 - [x] `server/src/index.js`, `server/src/config/db.js`, `server/src/middleware/auth.middleware.js`
 - [x] `server/src/routes/auth.routes.js` & `server/src/controllers/auth.controller.js` (`register`, `login`, `me`, `logout`)
-- [x] `server/src/routes/sync.routes.js` & `server/src/controllers/sync.controller.js` (`backup`, `restore`)
-- [x] `server/tests/auth.test.js` & `server/tests/sync.test.js` (17/17 passing via `npm --prefix server test`; MySQL integration mode supported via `TEST_WITH_MYSQL=1`)
+- [x] `server/src/routes/sync.routes.js` & `server/src/controllers/sync.controller.js` (`backup`, `restore`; monster whitelist aligned to `['kopi', 'belanja', 'sushi']` with legacy `'ongkir'` alias)
+- [x] `server/tests/auth.test.js` & `server/tests/sync.test.js` (`sushi` fixture & legacy `'ongkir'` normalization test added; syntax checked with `node --check`, local `npm --prefix server test` blocked by missing `server/node_modules`)
 - [x] `app/lib/models/user_session.dart` (`UserSession` immutable model; 0 analyzer issues)
 - [x] `app/lib/services/auth_api_service.dart` (Auth HTTP client, 10s timeout, Indonesian error mapping; wired into `providers/game_store.dart`)
 - [x] `app/lib/services/sync_api_service.dart` (Backup/Restore HTTP client, 404 handling; wired into `providers/game_store.dart`)
-- [-] `app/lib/services/database_helper.dart` (rewritten in PR #5 with full CRUD, atomic mutations, and `exportSnapshot`/`importSnapshot`; `'sushi'` vs `'ongkir'` monster divergence with docs still pending)
+- [x] `app/lib/services/database_helper.dart` (full CRUD, atomic `extraMonsterUpdates` support, `exportSnapshot`/`importSnapshot`, and `'sushi'` monster aligned with server & docs)
 - [x] `app/lib/services/token_storage.dart` (implemented with `flutter_secure_storage: ^11.2.0` restored in `app/pubspec.yaml`)
 - [x] `app/test/auth_sync_services_test.dart` (unit tests passing via `flutter test`)
 - [-] `README.md` (setup, features, and commands documented; final release verification pass and sync-mode alignment pending)
@@ -49,15 +49,15 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 
 ### Member 2 — Game Mechanics, External API (NewsAPI) & Quest UI (`feat/game-logic-quest`)
 
-- [ ] `app/lib/core/constants/api_endpoints.dart` (not created; `API_URL` and `NEWS_API_KEY` are inlined inside service files)
-- [-] `app/lib/core/constants/avatar_catalog.dart` (implemented as `EquipmentCatalog` in `app/lib/models/equipment_item.dart` with 9 items across `armor`/`headgear`/`weapon` and ATK/Shield stats; `hair` slot omitted and path differs from spec)
-- [-] `app/lib/core/constants/game_rules.dart` (implemented at `app/lib/providers/game_rules.dart` with all pure RPG battle, overage, shield, rollover, and health ratio formulas; path differs from spec and `flutter test` not yet green)
-- [-] `app/lib/models/{budget,claimed_article,equipment_item,game_results,game_state,monster,news_article,transaction_item}.dart` (all core immutable models implemented with 0 analyzer issues; naming differs from `docs/team-division.md` and `flutter test` pending)
-- [-] `app/lib/services/news_service.dart` (NewsAPI HTTP GET, 10s timeout, Indonesian error mapping, and local fallback articles implemented; pending `flutter test`)
-- [-] `app/lib/providers/game_store.dart` (full RPG battle, budget, quest, equipment shop, `NotificationService`, and real `AuthApiService`/`SyncApiService`/`TokenStorage` sync logic implemented; duplicate broken `state/game_store.dart` and `sync_service.dart` removed)
-- [-] `app/lib/screens/quest/quest_screen.dart` (implemented with cached `NewsService` Future in `initState()`, search, refresh, claim progress bar, and fallback notice; pending green `flutter analyze`/`flutter test`)
-- [-] `app/lib/screens/quest/widgets/{news_card,article_reader_sheet}.dart` (implemented with `CachedNetworkImage(memCacheHeight: 180)`, 10s countdown timer, 3/day & +150 ATK limits; pending green `flutter analyze`/`flutter test`)
-- [-] `app/test/{game_rules_test,game_store_test}.dart` (`game_rules_test.dart` and `widget_test.dart` created; `game_store_test.dart` still missing and `flutter test` suite currently failing)
+- [x] `app/lib/core/constants/api_endpoints.dart` (`ApiEndpoints.apiUrl`, `newsApiKey`, and `newsTopHeadlines` URI builder extracted)
+- [x] `app/lib/models/equipment_item.dart` (`EquipmentCatalog` with 9 items across `armor`/`headgear`/`weapon` and ATK/Shield stats; documented as chosen equipment schema)
+- [x] `app/lib/providers/game_rules.dart` (pure RPG battle, overage, `maxShieldPercent = 75` mitigation, rollover, and health ratio formulas; verified by expanded `game_rules_test.dart`)
+- [x] `app/lib/models/{budget,claimed_article,equipment_item,game_results,game_state,monster,news_article,transaction_item}.dart` (immutable domain models + `NewsNoticeKind` with 0 analyzer issues)
+- [x] `app/lib/services/news_service.dart` (injectable `http.Client`/`apiKey`, NewsAPI HTTP GET, 10s timeout, `docs/architecture/api-contracts.md` Indonesian error mapping, `NewsNoticeKind`, and local fallback articles)
+- [x] `app/lib/providers/game_store.dart` (full RPG battle with auto-advance monster revive, `amount <= 0` validation guards, budget, quest, equipment shop, `NotificationService`, and real `AuthApiService`/`SyncApiService`/`TokenStorage` sync)
+- [x] `app/lib/screens/quest/quest_screen.dart` (126 lines; injectable `NewsService`, cached Future in `initState()`, search filter, refresh, and clean sub-widget composition)
+- [x] `app/lib/screens/quest/widgets/{article_claim_button,article_reader_header,article_reader_sheet,news_card,news_notice_banner,news_search_bar,quest_news_list,quest_progress_card}.dart` (all <= 140 lines, zero hardcoded colors, inline **"Coba Lagi"** notice retry, 10s countdown timer, 3/day & +150 ATK limits)
+- [x] `app/test/{game_rules_test,game_store_test,news_service_test,quest_ui_test}.dart` & `app/test/helpers/fakes.dart` (all unit & widget tests passing via `flutter test`)
 
 ### Member 3 — Design System, Navigation Shell & Arena UI (`feat/theme-arena-ui`)
 
@@ -89,17 +89,17 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 
 | FR | Feature | Status | Completed Layer(s) | Remaining Gap(s) |
 | :--- | :--- | :--- | :--- | :--- |
-| `FR1` | Offline-first startup & Arena entry | `PARTIAL` | `DatabaseHelper`, `providers/game_store.dart`, `main.dart`, `MainNavigationScreen`, `ArenaScreen` | Align 3-tab vs 4-tab spec, add `game_store_test.dart` |
-| `FR2` | Log saving, attack monster, heal & victory | `PARTIAL` | `GameRules`, `DatabaseHelper`, `providers/game_store.dart`, `ArenaScreen`, `InlineTransactionForm`, Victory dialog | Align `'sushi'` vs `'ongkir'` monster ID/asset with docs, add `game_store_test.dart`, pass `flutter analyze`/`flutter test` |
-| `FR3` | Log expense & new-overage penalty | `PARTIAL` | `GameRules.newOverage`, `DatabaseHelper`, `providers/game_store.dart`, `InlineTransactionForm` preview, Level-Down dialog | Add `game_store_test.dart` coverage and pass `flutter analyze`/`flutter test` |
-| `FR4` | Daily rollover (+25 HP/day) | `PARTIAL` | `GameRules.calculateDailyRegen`, `DatabaseHelper`, `providers/game_store.dart`, `WidgetsBindingObserver` in `MainNavigationScreen` | Verify with `game_store_test.dart` and pass `flutter analyze`/`flutter test` |
-| `FR5` | Daily budget limits & Financial Health ratio | `PARTIAL` | `GameRules`, `DatabaseHelper`, `providers/game_store.dart`, `ProfileScreen`, `BudgetSettingsSheet` | Split `ProfileScreen` (`624` lines > `~150` target) and pass `flutter analyze`/`flutter test` |
+| `FR1` | Offline-first startup & Arena entry | `PARTIAL` | `DatabaseHelper`, `providers/game_store.dart`, `main.dart`, `MainNavigationScreen`, `ArenaScreen`, `game_store_test.dart` | Align 3-tab vs 4-tab spec |
+| `FR2` | Log saving, attack monster, heal & victory | `DONE` | `GameRules`, `DatabaseHelper`, `providers/game_store.dart`, `ArenaScreen`, `InlineTransactionForm`, Victory dialog, `game_store_test.dart` | None (`'sushi'` aligned across client, server & docs) |
+| `FR3` | Log expense & new-overage penalty | `DONE` | `GameRules.newOverage`, `DatabaseHelper`, `providers/game_store.dart`, `InlineTransactionForm` preview, Level-Down dialog, `game_store_test.dart` | None |
+| `FR4` | Daily rollover (+25 HP/day) | `DONE` | `GameRules.calculateDailyRegen`, `DatabaseHelper`, `providers/game_store.dart`, `WidgetsBindingObserver`, `game_rules_test.dart`, `game_store_test.dart` | None |
+| `FR5` | Daily budget limits & Financial Health ratio | `PARTIAL` | `GameRules`, `DatabaseHelper`, `providers/game_store.dart`, `ProfileScreen`, `BudgetSettingsSheet` | Split `ProfileScreen` (`624` lines > `~150` target) |
 | `FR6` | Daily 20:00 WIB reminder notification | `PARTIAL` | `NotificationService`, `providers/game_store.dart`, `ProfileScreen` toggle & rationale dialog, `AndroidManifest.xml` boot receiver, desugaring | Add `ScheduledNotificationReceiver` if required and verify Android 13+ permission denial fallback on device |
-| `FR7` | Transaction history & detail view | `PARTIAL` | `DatabaseHelper.loadRecentTransactions()`, `HistoryScreen`, `TransactionDetailScreen`, `ProfileScreen` shortcut | Align navigation (Profile push vs bottom tab) and pass `flutter analyze`/`flutter test` |
-| `FR8` | Edit transaction (non-retroactive) | `PARTIAL` | `DatabaseHelper.updateTransaction()`, `providers/game_store.dart`, `TransactionEditScreen` | Add `game_store_test.dart` verification and pass `flutter analyze`/`flutter test` |
-| `FR9` | Delete transaction with confirmation & undo | `PARTIAL` | `DatabaseHelper.deleteTransaction()`, `restoreTransaction()`, `providers/game_store.dart`, `TransactionDetailScreen`, `HistoryScreen` Undo SnackBar | Add `game_store_test.dart` verification and pass `flutter analyze`/`flutter test` |
-| `FR10` | Fetch & read financial news (NewsAPI) | `PARTIAL` | `NewsArticle`, `NewsService` (with Indonesian fallback), `QuestScreen`, `NewsCard` | Extract `api_endpoints.dart` if required, add unit/widget tests, pass `flutter analyze`/`flutter test` |
-| `FR11` | Claim `+50` attack buff (10s timer, 3/day) | `PARTIAL` | `DatabaseHelper`, `providers/game_store.dart`, `ArticleReaderSheet` 10s countdown & limits | Add `game_store_test.dart` coverage and pass `flutter analyze`/`flutter test` |
+| `FR7` | Transaction history & detail view | `PARTIAL` | `DatabaseHelper.loadRecentTransactions()`, `HistoryScreen`, `TransactionDetailScreen`, `ProfileScreen` shortcut | Align navigation (Profile push vs bottom tab) |
+| `FR8` | Edit transaction (non-retroactive) | `DONE` | `DatabaseHelper.updateTransaction()`, `providers/game_store.dart`, `TransactionEditScreen`, `game_store_test.dart` | None |
+| `FR9` | Delete transaction with confirmation & undo | `DONE` | `DatabaseHelper.deleteTransaction()`, `restoreTransaction()`, `providers/game_store.dart`, `TransactionDetailScreen`, `HistoryScreen` Undo SnackBar, `game_store_test.dart` | None |
+| `FR10` | Fetch & read financial news (NewsAPI) | `DONE` | `ApiEndpoints`, `NewsArticle`, `NewsService`, `QuestScreen`, `QuestNewsList`, `NewsCard`, `NewsNoticeBanner`, `news_service_test.dart`, `quest_ui_test.dart` | None |
+| `FR11` | Claim `+50` attack buff (10s timer, 3/day) | `DONE` | `DatabaseHelper`, `providers/game_store.dart`, `ArticleReaderSheet`, `ArticleClaimButton`, `game_store_test.dart`, `quest_ui_test.dart` | None |
 | `FR12` | Optional Register, Login & Logout | `PARTIAL` | `server/` auth API + 10 tests, `UserSession`, `TokenStorage`, `AuthApiService`, `providers/game_store.dart`, `LoginScreen`, `RegisterScreen`, `CloudSyncCard` | Verify live end-to-end flow against running Express + MySQL server on device |
 | `FR13` | Manual Cloud Backup to MySQL | `PARTIAL` | `server/` `POST /api/v1/sync/backup` + tests, `DatabaseHelper.exportSnapshot()`, `SyncApiService.backup()`, `providers/game_store.dart`, `CloudSyncCard` | Verify live end-to-end backup against running Express + MySQL server on device |
 | `FR14` | Manual Cloud Restore from MySQL | `PARTIAL` | `server/` `GET /api/v1/sync/restore` + tests, `DatabaseHelper.importSnapshot()`, `SyncApiService.restore()`, `providers/game_store.dart`, `CloudSyncCard` | Verify live end-to-end restore against running Express + MySQL server on device |
@@ -115,8 +115,8 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 | `NFR2` | 100% offline reliability & atomic writes | `PARTIAL` | `DatabaseHelper` atomic transactions & offline `NewsService` fallback implemented; `google_fonts` runtime fetch vs bundled `.ttf` fonts and airplane-mode QA pending |
 | `NFR3` | Token security, JWT ownership, obfuscation, minimal permissions | `PARTIAL` | `server/` JWT isolation, `TokenStorage` (`flutter_secure_storage`), `AuthApiService`/`SyncApiService` wired in `GameStore`, `AndroidManifest.xml` permissions done; `--obfuscate` release build pending |
 | `NFR4` | Material 3 theme, WCAG contrast, Light/Dark, `ResponsiveBody` | `PARTIAL` | `AppTheme.light`/`dark`, `GameColors`, `ResponsiveBody`, all screens implemented; Royal Purple + `google_fonts` deviates from `docs/DESIGN.md`, dual-theme & `360x640` QA pending |
-| `NFR5` | P12 layering, 0 analyzer errors/warnings, widgets <= 150 lines | `PARTIAL` | `server/` passes; `app/` analyzer/sync-wiring blockers resolved, while several UI files (e.g., `profile_screen.dart`) still exceed `~150` lines |
+| `NFR5` | P12 layering, 0 analyzer errors/warnings, widgets <= 150 lines | `PARTIAL` | `app/` passes `flutter analyze` with 0 issues and all `screens/quest/**` widgets <= 140 lines; `profile_screen.dart` still exceeds `~150` lines |
 | `NFR6` | Android 13+ notification permission & graceful denial | `PARTIAL` | `NotificationService`, `AndroidManifest.xml` (`POST_NOTIFICATIONS`), and `ProfileScreen` toggle + denial SnackBar implemented; device QA pending |
-| `NFR7` | Integer Rupiah math, SQLite `CHECK`/FK constraints, atomic restore | `PARTIAL` | Integer math, SQLite `CHECK`/FK constraints, and atomic restore implemented; `game_store_test.dart` missing and `flutter test` failing |
-| `NFR8` | `id_ID` currency (`formatRupiah`) & date formatting | `PARTIAL` | `formatters.dart` (`formatRupiah`, `formatDate`, `tabularStyle`) and `initializeDateFormatting('id_ID')` implemented across screens; `flutter test` verification pending |
+| `NFR7` | Integer Rupiah math, SQLite `CHECK`/FK constraints, atomic restore | `DONE` | Integer math, SQLite `CHECK`/FK constraints, atomic restore, `game_rules_test.dart`, and `game_store_test.dart` passing |
+| `NFR8` | `id_ID` currency (`formatRupiah`) & date formatting | `DONE` | `formatters.dart` (`formatRupiah`, `formatDate`, `tabularStyle`) and `initializeDateFormatting('id_ID')` verified via `flutter test` (`quest_ui_test.dart`, `auth_sync_ui_test.dart`) |
 | `NFR9` | Permanent `applicationId`, signed AAB/APK release, `README.md` | `PARTIAL` | `applicationId` (`id.ac.telkomuniversity.finquest`), `version: 1.0.0+1`, and `README.md` set; release signing (`key.properties`), custom `ic_launcher`, and signed obfuscated build pending |
