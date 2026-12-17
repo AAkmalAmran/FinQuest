@@ -148,6 +148,7 @@ FinQuest/
     ├── ios/
     ├── pubspec.yaml
     ├── .gitignore                          # Flutter ignores (build/, .dart_tool/, key.properties)
+    ├── assets/google_fonts/                 # Bundled Plus Jakarta Sans TTFs (offline, SIL OFL)
     ├── assets/images/
     │   ├── monster/
     │   │   ├── monster_kopi.png
@@ -189,8 +190,13 @@ FinQuest/
     │   │   │   ├── arena_screen.dart
     │   │   │   └── widgets/
     │   │   │       ├── hero_status_card.dart
-    │   │   │       ├── monster_battle_card.dart
-    │   │   │       └── inline_transaction_form.dart
+    │   │   │       ├── monster_battle_card.dart    # + monster_stage, adventure_complete_card
+    │   │   │       ├── monster_picker_sheet.dart
+    │   │   │       ├── arena_dialogs.dart          # Victory & Level-Down dialogs
+    │   │   │       ├── arena_hint_banner.dart
+    │   │   │       └── inline_transaction_form.dart # + expense_category_chips,
+    │   │   │                                       #   overage_preview_banner, transaction_input_fields,
+    │   │   │                                       #   transaction_action_buttons
     │   │   ├── history/                    # Pushed from Profile ("Lihat Semua >")
     │   │   │   ├── history_screen.dart
     │   │   │   ├── transaction_detail_screen.dart
@@ -214,6 +220,7 @@ FinQuest/
     │       └── state_view.dart             # AppLoadingView, AppEmptyView, AppErrorView
     └── test/
         ├── game_rules_test.dart
+        ├── design_system_test.dart         # WCAG contrast, formatters, Arena widgets
         └── widget_test.dart
 ```
 
