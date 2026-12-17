@@ -11,6 +11,11 @@ class ApiEndpoints {
   static const String newsHost = 'newsapi.org';
   static const String newsTopHeadlinesPath = '/v2/top-headlines';
 
+  /// Public open RSS feed used when no NewsAPI key is configured.
+  static final Uri freeRssEconomyFeed = Uri.parse(
+    'https://www.antaranews.com/rss/ekonomi.xml',
+  );
+
   /// Builds the NewsAPI business top-headlines request URI for Quest Mode.
   static Uri newsTopHeadlines({
     required String apiKey,

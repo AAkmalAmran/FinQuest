@@ -10,21 +10,54 @@ import 'package:http/testing.dart';
 
 void main() {
   group('NewsService', () {
-    test('returns local fallback immediately when API key is missing', () async {
-      var httpCalls = 0;
+    test('fetches free ANTARA Ekonomi RSS feed when API key is missing', () async {
       final client = MockClient((request) async {
-        httpCalls += 1;
-        return http.Response('{}', 200);
+        expect(request.url.host, 'www.antaranews.com');
+        expect(request.url.path, '/rss/ekonomi.xml');
+        return http.Response(
+          '''
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+            <channel>
+              <item>
+                <title>UMP &amp; UMK Naik di 2027</title>
+                <link>https://www.antaranews.com/berita/123/ump-naik</link>
+                <pubDate>Wed, 16 Dec 2026 12:35:17 +0700</pubDate>
+                <description><![CDATA[<img src="https://img.antaranews.com/test.jpg" />Ringkasan berita ekonomi Indonesia.]]></description>
+                <content:encoded><![CDATA[Isi lengkap berita ekonomi Indonesia.]]></content:encoded>
+                <media:content url="https://img.antaranews.com/test.jpg" medium="image" />
+              </item>
+            </channel>
+          </rss>
+          ''',
+          200,
+          headers: {'content-type': 'application/xml; charset=utf-8'},
+        );
       });
       final service = NewsService(client: client, apiKey: '   ');
 
       final result = await service.fetchFinancialNews();
 
-      expect(httpCalls, 0);
+      expect(result.isFallback, false);
+      expect(result.kind, NewsNoticeKind.none);
+      expect(result.articles.length, 1);
+      expect(result.articles.first.title, 'UMP & UMK Naik di 2027');
+      expect(result.articles.first.sourceName, 'ANTARA Ekonomi');
+      expect(result.articles.first.imageUrl, 'https://img.antaranews.com/test.jpg');
+      expect(result.articles.first.content, 'Isi lengkap berita ekonomi Indonesia.');
+    });
+
+    test('falls back to local news when API key is missing and device is offline', () async {
+      final client = MockClient(
+        (_) async => throw const SocketException('No internet'),
+      );
+      final service = NewsService(client: client, apiKey: '');
+
+      final result = await service.fetchFinancialNews();
+
       expect(result.isFallback, true);
-      expect(result.kind, NewsNoticeKind.missingApiKey);
+      expect(result.kind, NewsNoticeKind.offline);
       expect(result.articles, isNotEmpty);
-      expect(result.notice, contains('NEWS_API_KEY'));
     });
 
     test('parses HTTP 200 articles and filters [Removed] entries', () async {
