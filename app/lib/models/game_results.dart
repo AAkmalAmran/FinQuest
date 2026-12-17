@@ -60,14 +60,27 @@ class PurchaseResult {
   final String message;
 }
 
+enum NewsNoticeKind {
+  none,
+  missingApiKey,
+  unauthorized,
+  rateLimited,
+  offline,
+  timeout,
+  empty,
+  httpError,
+}
+
 class NewsFetchResult {
   const NewsFetchResult({
     required this.articles,
     required this.isFallback,
     this.notice,
+    this.kind = NewsNoticeKind.none,
   });
 
   final List<NewsArticle> articles;
   final bool isFallback;
   final String? notice;
+  final NewsNoticeKind kind;
 }

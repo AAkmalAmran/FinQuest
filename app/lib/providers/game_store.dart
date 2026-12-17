@@ -179,6 +179,13 @@ class GameStore extends ChangeNotifier {
     required int amount,
     required String description,
   }) async {
+    if (amount <= 0) {
+      throw ArgumentError.value(
+        amount,
+        'amount',
+        'Nominal harus lebih dari 0.',
+      );
+    }
     await checkDailyRollover();
 
     final cleanDesc = description.trim().isEmpty
@@ -209,6 +216,7 @@ class GameStore extends ChangeNotifier {
     final hpRestored = nextHeroHp - _gameState.hp;
 
     Monster? updatedMonster;
+    Monster? revivedNextMonster;
     var nextMonsterId = _gameState.currentMonsterId;
     var nextAdventureComplete = isComplete;
     String? defeatedMonsterName;
@@ -226,7 +234,12 @@ class GameStore extends ChangeNotifier {
         final nextIndex =
             _monsters.indexWhere((m) => m.id == current.id) + 1;
         if (nextIndex < _monsters.length) {
-          nextMonsterId = _monsters[nextIndex].id;
+          final candidate = _monsters[nextIndex];
+          nextMonsterId = candidate.id;
+          // Revive a previously defeated next monster when auto-advancing.
+          if (candidate.currentHp <= 0) {
+            revivedNextMonster = candidate.copyWith(currentHp: candidate.maxHp);
+          }
         } else {
           nextAdventureComplete = true;
         }
@@ -250,14 +263,22 @@ class GameStore extends ChangeNotifier {
     await _db.commitTransactionMutation(
       gameState: updatedState,
       updatedMonster: updatedMonster,
+      extraMonsterUpdates:
+          revivedNextMonster != null ? [revivedNextMonster] : const [],
       transaction: tx,
     );
 
     _gameState = updatedState;
+    final updatedById = <String, Monster>{};
     if (updatedMonster != null) {
+      updatedById[updatedMonster.id] = updatedMonster;
+    }
+    if (revivedNextMonster != null) {
+      updatedById[revivedNextMonster.id] = revivedNextMonster;
+    }
+    if (updatedById.isNotEmpty) {
       _monsters = List.unmodifiable([
-        for (final m in _monsters)
-          if (m.id == updatedMonster.id) updatedMonster else m,
+        for (final m in _monsters) updatedById[m.id] ?? m,
       ]);
     }
     _transactions = List.unmodifiable([tx, ..._transactions].take(100));
@@ -281,6 +302,13 @@ class GameStore extends ChangeNotifier {
     required ExpenseCategory category,
     required String description,
   }) async {
+    if (amount <= 0) {
+      throw ArgumentError.value(
+        amount,
+        'amount',
+        'Nominal harus lebih dari 0.',
+      );
+    }
     await checkDailyRollover();
 
     final cleanDesc = description.trim().isEmpty

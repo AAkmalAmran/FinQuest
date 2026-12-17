@@ -11,6 +11,7 @@ class GameRules {
   static const int maxQuestClaimsPerDay = 3;
   static const int questBuffPerArticle = 50;
   static const int maxAttackBuff = 150;
+  static const int maxShieldPercent = 75;
   static const int questCountdownSeconds = 10;
 
   static int calculateSavingBaseDamage(int amount) {
@@ -69,7 +70,7 @@ class GameRules {
     required int shieldPercent,
   }) {
     if (rawHpLost <= 0) return 0;
-    final clampedShield = shieldPercent.clamp(0, 75);
+    final clampedShield = shieldPercent.clamp(0, maxShieldPercent);
     return max(1, (rawHpLost * (100 - clampedShield) / 100).round());
   }
 

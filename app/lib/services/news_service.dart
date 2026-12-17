@@ -4,34 +4,54 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../core/constants/api_endpoints.dart';
 import '../models/game_results.dart';
 import '../models/news_article.dart';
 
+/// Fetches business headlines from NewsAPI with automatic local Indonesian fallback.
 class NewsService {
-  static const String _newsApiKey = String.fromEnvironment('NEWS_API_KEY');
-  static const Duration _timeout = Duration(seconds: 10);
+  NewsService({
+    http.Client? client,
+    String? apiKey,
+    this.timeout = const Duration(seconds: 10),
+  })  : _client = client ?? http.Client(),
+        _ownsClient = client == null,
+        _apiKey = apiKey ?? ApiEndpoints.newsApiKey;
+
+  final http.Client _client;
+  final bool _ownsClient;
+  final String _apiKey;
+  final Duration timeout;
 
   Future<NewsFetchResult> fetchFinancialNews() async {
-    if (_newsApiKey.trim().isEmpty) {
+    final trimmedKey = _apiKey.trim();
+    if (trimmedKey.isEmpty) {
       return NewsFetchResult(
         articles: _dummyIndonesianNews(),
         isFallback: true,
+        kind: NewsNoticeKind.missingApiKey,
         notice:
-            'Mode offline/preview: menampilkan berita bisnis pilihan lokal.',
+            'API key belum diatur. Jalankan aplikasi dengan --dart-define=NEWS_API_KEY=... (menampilkan berita bisnis lokal).',
       );
     }
 
-    final uri = Uri.https('newsapi.org', '/v2/top-headlines', {
-      'category': 'business',
-      'country': 'us',
-      'apiKey': _newsApiKey,
-    });
+    final uri = ApiEndpoints.newsTopHeadlines(apiKey: trimmedKey);
 
     try {
-      final response = await http.get(uri).timeout(_timeout);
+      final response = await _client.get(uri).timeout(timeout);
       if (response.statusCode == 200) {
-        final body = jsonDecode(response.body) as Map<String, dynamic>;
-        final rawList = body['articles'] as List<dynamic>? ?? const [];
+        final decoded = jsonDecode(response.body);
+        if (decoded is! Map<String, dynamic>) {
+          return NewsFetchResult(
+            articles: _dummyIndonesianNews(),
+            isFallback: true,
+            kind: NewsNoticeKind.httpError,
+            notice:
+                'Format respons berita tidak valid. Menampilkan berita bisnis lokal sementara.',
+          );
+        }
+
+        final rawList = decoded['articles'] as List<dynamic>? ?? const [];
         final articles = rawList
             .whereType<Map<String, dynamic>>()
             .where((item) {
@@ -48,46 +68,65 @@ class NewsService {
           return NewsFetchResult(
             articles: _dummyIndonesianNews(),
             isFallback: true,
+            kind: NewsNoticeKind.empty,
             notice:
                 'Belum ada berita terbaru dari server. Menampilkan berita lokal.',
           );
         }
-        return NewsFetchResult(articles: articles, isFallback: false);
+        return NewsFetchResult(
+          articles: articles,
+          isFallback: false,
+          kind: NewsNoticeKind.none,
+        );
       }
 
-      final errorNotice = switch (response.statusCode) {
-        401 =>
-          'API key tidak valid, beralih ke berita bisnis lokal sementara.',
-        429 => 'Kuota NewsAPI hari ini habis, menampilkan berita lokal.',
-        _ =>
-          'Gagal memuat berita online (${response.statusCode}), menampilkan berita lokal.',
+      final (kind, errorNotice) = switch (response.statusCode) {
+        401 => (
+            NewsNoticeKind.unauthorized,
+            'API key tidak valid. Periksa kembali key NewsAPI kamu. (Menampilkan berita lokal.)',
+          ),
+        429 => (
+            NewsNoticeKind.rateLimited,
+            'Kuota NewsAPI hari ini habis. Coba lagi besok. (Menampilkan berita lokal.)',
+          ),
+        _ => (
+            NewsNoticeKind.httpError,
+            'Gagal memuat berita online (${response.statusCode}), menampilkan berita lokal.',
+          ),
       };
       return NewsFetchResult(
         articles: _dummyIndonesianNews(),
         isFallback: true,
+        kind: kind,
         notice: errorNotice,
       );
     } on SocketException {
       return NewsFetchResult(
         articles: _dummyIndonesianNews(),
         isFallback: true,
+        kind: NewsNoticeKind.offline,
         notice:
-            'Sedang offline. Menampilkan berita bisnis lokal agar Misi Harian tetap bisa dijalankan.',
+            'Tidak ada koneksi internet. Misi harian butuh internet; fitur lain tetap bisa dipakai. (Menampilkan berita lokal.)',
       );
     } on TimeoutException {
       return NewsFetchResult(
         articles: _dummyIndonesianNews(),
         isFallback: true,
-        notice:
-            'Koneksi terlalu lama. Menampilkan berita bisnis lokal sementara.',
+        kind: NewsNoticeKind.timeout,
+        notice: 'Koneksi terlalu lama. Coba lagi. (Menampilkan berita lokal.)',
       );
     } catch (_) {
       return NewsFetchResult(
         articles: _dummyIndonesianNews(),
         isFallback: true,
+        kind: NewsNoticeKind.httpError,
         notice:
             'Terjadi kendala jaringan. Menampilkan berita bisnis lokal sementara.',
       );
+    } finally {
+      if (_ownsClient) {
+        _client.close();
+      }
     }
   }
 
