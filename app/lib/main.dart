@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/game_store.dart';
 import 'screens/main_navigation_screen.dart';
+import 'services/auth_api_service.dart';
 import 'services/database_helper.dart';
 import 'services/notification_service.dart';
-import 'services/sync_service.dart';
+import 'services/sync_api_service.dart';
+import 'services/token_storage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,13 +18,11 @@ Future<void> main() async {
   final databaseHelper = DatabaseHelper();
   final notificationService = NotificationService();
   await notificationService.init();
-  final syncService = MockSyncService();
 
   runApp(
     FinQuestApp(
       databaseHelper: databaseHelper,
       notificationService: notificationService,
-      syncService: syncService,
     ),
   );
 }
@@ -32,12 +32,16 @@ class FinQuestApp extends StatelessWidget {
     super.key,
     required this.databaseHelper,
     required this.notificationService,
-    required this.syncService,
+    this.tokenStorage,
+    this.authApiService,
+    this.syncApiService,
   });
 
   final DatabaseHelper databaseHelper;
   final NotificationService notificationService;
-  final SyncService syncService;
+  final TokenStorage? tokenStorage;
+  final AuthApiService? authApiService;
+  final SyncApiService? syncApiService;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +49,9 @@ class FinQuestApp extends StatelessWidget {
       create: (_) => GameStore(
         databaseHelper: databaseHelper,
         notificationService: notificationService,
-        syncService: syncService,
+        tokenStorage: tokenStorage,
+        authApiService: authApiService,
+        syncApiService: syncApiService,
       )..init(),
       child: MaterialApp(
         title: 'FinQuest: Pahlawan Finansial',
