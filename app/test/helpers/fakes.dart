@@ -1,0 +1,327 @@
+import 'package:finquest/models/budget.dart';
+import 'package:finquest/models/claimed_article.dart';
+import 'package:finquest/models/game_state.dart';
+import 'package:finquest/models/monster.dart';
+import 'package:finquest/models/transaction_item.dart';
+import 'package:finquest/models/user_session.dart';
+import 'package:finquest/services/auth_api_service.dart';
+import 'package:finquest/services/database_helper.dart';
+import 'package:finquest/services/notification_service.dart';
+import 'package:finquest/services/sync_api_service.dart';
+import 'package:finquest/services/token_storage.dart';
+import 'package:finquest/utils/formatters.dart';
+import 'package:sqflite/sqflite.dart';
+
+class FakeDatabaseHelper implements DatabaseHelper {
+  FakeDatabaseHelper({
+    GameState? initialGameState,
+    List<Monster>? initialMonsters,
+    List<Budget>? initialBudgets,
+    List<TransactionItem>? initialTransactions,
+    List<ClaimedArticle>? initialClaimedArticles,
+  })  : gameState = initialGameState ?? GameState.initial(todayKey()),
+        monsters = List<Monster>.from(
+          initialMonsters ?? DatabaseHelper.defaultMonsters,
+        ),
+        budgets = List<Budget>.from(
+          initialBudgets ??
+              [
+                for (final c in ExpenseCategory.values)
+                  Budget(category: c, dailyLimit: c.defaultLimit),
+              ],
+        ),
+        transactions = List<TransactionItem>.from(
+          initialTransactions ?? const <TransactionItem>[],
+        ),
+        claimedArticles = List<ClaimedArticle>.from(
+          initialClaimedArticles ?? const <ClaimedArticle>[],
+        );
+
+  GameState gameState;
+  List<Monster> monsters;
+  List<Budget> budgets;
+  List<TransactionItem> transactions;
+  List<ClaimedArticle> claimedArticles;
+
+  @override
+  String? get dbPathOverride => null;
+
+  @override
+  Future<Database> get database => throw UnimplementedError(
+        'FakeDatabaseHelper does not open a real sqflite Database.',
+      );
+
+  @override
+  Future<GameState> loadGameState() async => gameState;
+
+  @override
+  Future<List<Monster>> loadMonsters() async {
+    final copy = List<Monster>.from(monsters)
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return copy;
+  }
+
+  @override
+  Future<List<Budget>> loadBudgets() async => List<Budget>.from(budgets);
+
+  @override
+  Future<List<TransactionItem>> loadRecentTransactions({int limit = 100}) async {
+    final copy = List<TransactionItem>.from(transactions)
+      ..sort((a, b) => b.date.compareTo(a.date));
+    return copy.take(limit).toList();
+  }
+
+  @override
+  Future<List<ClaimedArticle>> loadClaimedArticles() async =>
+      List<ClaimedArticle>.from(claimedArticles);
+
+  @override
+  Future<Map<ExpenseCategory, int>> loadTodaySpentByCategory(
+    String targetDateKey,
+  ) async {
+    final map = <ExpenseCategory, int>{
+      for (final category in ExpenseCategory.values) category: 0,
+    };
+    for (final tx in transactions) {
+      if (tx.type == TransactionType.expense &&
+          tx.dateKey == targetDateKey &&
+          tx.category != null) {
+        map[tx.category!] = (map[tx.category!] ?? 0) + tx.amount;
+      }
+    }
+    return map;
+  }
+
+  @override
+  Future<({int totalSaving, int totalExpense})> loadTotals() async {
+    var totalSaving = 0;
+    var totalExpense = 0;
+    for (final tx in transactions) {
+      if (tx.type == TransactionType.saving) {
+        totalSaving += tx.amount;
+      } else {
+        totalExpense += tx.amount;
+      }
+    }
+    return (totalSaving: totalSaving, totalExpense: totalExpense);
+  }
+
+  @override
+  Future<void> saveGameState(GameState state) async {
+    gameState = state;
+  }
+
+  @override
+  Future<void> resetMonsterHp(String monsterId, int maxHp) async {
+    monsters = [
+      for (final m in monsters)
+        if (m.id == monsterId) m.copyWith(currentHp: maxHp) else m,
+    ];
+  }
+
+  @override
+  Future<void> commitTransactionMutation({
+    required GameState gameState,
+    Monster? updatedMonster,
+    List<Monster> extraMonsterUpdates = const [],
+    required TransactionItem transaction,
+  }) async {
+    transactions = [transaction, ...transactions];
+    final updates = <String, Monster>{};
+    if (updatedMonster != null) {
+      updates[updatedMonster.id] = updatedMonster;
+    }
+    for (final extra in extraMonsterUpdates) {
+      updates[extra.id] = extra;
+    }
+    if (updates.isNotEmpty) {
+      monsters = [
+        for (final m in monsters) updates[m.id] ?? m,
+      ];
+    }
+    this.gameState = gameState;
+  }
+
+  @override
+  Future<void> restartAdventure(GameState resetState) async {
+    monsters = [
+      for (final m in monsters) m.copyWith(currentHp: m.maxHp),
+    ];
+    gameState = resetState;
+  }
+
+  @override
+  Future<void> updateTransaction(TransactionItem transaction) async {
+    transactions = [
+      for (final tx in transactions)
+        if (tx.id == transaction.id) transaction else tx,
+    ];
+  }
+
+  @override
+  Future<void> deleteTransaction(String id) async {
+    transactions = transactions.where((tx) => tx.id != id).toList();
+  }
+
+  @override
+  Future<void> restoreTransaction(TransactionItem transaction) async {
+    final exists = transactions.any((tx) => tx.id == transaction.id);
+    if (!exists) {
+      transactions = [transaction, ...transactions];
+    }
+  }
+
+  @override
+  Future<void> claimArticleAndUpdateBuff({
+    required ClaimedArticle article,
+    required GameState updatedState,
+  }) async {
+    if (!claimedArticles.any((a) => a.url == article.url)) {
+      claimedArticles = [...claimedArticles, article];
+    }
+    gameState = updatedState;
+  }
+
+  @override
+  Future<void> updateBudgets(List<Budget> updatedBudgets) async {
+    budgets = List<Budget>.from(updatedBudgets);
+  }
+
+  @override
+  Future<Map<String, dynamic>> exportSnapshot() async {
+    return {
+      'schema_version': 2,
+      'exported_at': DateTime.now().toIso8601String(),
+      'game_state': gameState.toJson(),
+      'monsters': monsters.map((m) => m.toSyncJson()).toList(),
+      'budgets': {
+        for (final b in budgets) b.category.key: b.dailyLimit,
+      },
+      'transactions': transactions.map((t) => t.toDbMap()).toList(),
+      'claimed_articles': claimedArticles.map((a) => a.toDbMap()).toList(),
+    };
+  }
+
+  @override
+  Future<void> importSnapshot(Map<String, dynamic> payload) async {
+    final rawState = payload['game_state'] as Map<String, dynamic>;
+    gameState = GameState.fromMap(rawState);
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
+class FakeNotificationService implements NotificationService {
+  bool enableResult = true;
+  int enableCalls = 0;
+  int cancelCalls = 0;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<bool> enableDailyReminder() async {
+    enableCalls += 1;
+    return enableResult;
+  }
+
+  @override
+  Future<void> cancelDailyReminder() async {
+    cancelCalls += 1;
+  }
+}
+
+class FakeTokenStorage implements TokenStorage {
+  FakeTokenStorage([this.storedToken]);
+
+  String? storedToken;
+
+  @override
+  Future<void> saveToken(String token) async {
+    storedToken = token;
+  }
+
+  @override
+  Future<String?> readToken() async => storedToken;
+
+  @override
+  Future<void> deleteToken() async {
+    storedToken = null;
+  }
+}
+
+class FakeAuthApiService implements AuthApiService {
+  UserSession? sessionToReturn;
+  ApiException? exceptionToThrow;
+
+  @override
+  Duration get timeout => const Duration(seconds: 5);
+
+  @override
+  Future<AuthResponse> register({
+    required String displayName,
+    required String email,
+    required String password,
+  }) async {
+    if (exceptionToThrow != null) throw exceptionToThrow!;
+    final user = sessionToReturn ??
+        UserSession(id: 1, displayName: displayName, email: email);
+    return AuthResponse(token: 'fake-jwt-token', user: user);
+  }
+
+  @override
+  Future<AuthResponse> login({
+    required String email,
+    required String password,
+  }) async {
+    if (exceptionToThrow != null) throw exceptionToThrow!;
+    final user = sessionToReturn ??
+        UserSession(id: 1, displayName: 'Test User', email: email);
+    return AuthResponse(token: 'fake-jwt-token', user: user);
+  }
+
+  @override
+  Future<UserSession> me(String token) async {
+    if (exceptionToThrow != null) throw exceptionToThrow!;
+    return sessionToReturn ??
+        const UserSession(
+          id: 1,
+          displayName: 'Test User',
+          email: 'test@finquest.app',
+        );
+  }
+
+  @override
+  Future<void> logout(String token) async {}
+}
+
+class FakeSyncApiService implements SyncApiService {
+  @override
+  Duration get timeout => const Duration(seconds: 5);
+
+  Map<String, dynamic>? lastUploadedPayload;
+  Map<String, dynamic>? payloadToRestore;
+
+  @override
+  Future<BackupResult> backup({
+    required String token,
+    required Map<String, dynamic> payload,
+  }) async {
+    lastUploadedPayload = payload;
+    final txs = (payload['transactions'] as List?)?.length ?? 0;
+    return BackupResult(
+      message: 'Cadangan tersimpan.',
+      transactionCount: txs,
+      backedUpAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<RestoreResult> restore({required String token}) async {
+    return RestoreResult(
+      payload: payloadToRestore ?? lastUploadedPayload ?? const {},
+      backedUpAt: DateTime.now(),
+    );
+  }
+}

@@ -100,7 +100,7 @@ void main() {
   });
 
   group('GameRules rollover & health ratio', () {
-    test('regenerates +25 HP per elapsed day and ignores backward clock', () {
+    test('regenerates +25 HP per elapsed day, caps at maxHp, and ignores backward or invalid dates', () {
       expect(
         GameRules.calculateDailyRegen(
           lastRegenDate: '2026-11-25',
@@ -113,7 +113,25 @@ void main() {
       expect(
         GameRules.calculateDailyRegen(
           lastRegenDate: '2026-11-25',
+          todayDateKey: '2026-11-30',
+          currentHp: 40,
+          maxHp: 100,
+        ),
+        100,
+      );
+      expect(
+        GameRules.calculateDailyRegen(
+          lastRegenDate: '2026-11-25',
           todayDateKey: '2026-11-20',
+          currentHp: 40,
+          maxHp: 100,
+        ),
+        40,
+      );
+      expect(
+        GameRules.calculateDailyRegen(
+          lastRegenDate: 'invalid-date',
+          todayDateKey: '2026-11-27',
           currentHp: 40,
           maxHp: 100,
         ),
@@ -121,9 +139,13 @@ void main() {
       );
     });
 
-    test('financial health labels follow thresholds', () {
+    test('financial health ratio and labels follow thresholds', () {
+      expect(GameRules.financialHealthRatio(0, 0), 1.0);
+      expect(GameRules.financialHealthLabel(0, 0), 'Sehat');
       expect(GameRules.financialHealthLabel(70000, 30000), 'Sehat');
+      expect(GameRules.financialHealthLabel(40000, 60000), 'Waspada');
       expect(GameRules.financialHealthLabel(50000, 50000), 'Waspada');
+      expect(GameRules.financialHealthLabel(39000, 61000), 'Boros');
       expect(GameRules.financialHealthLabel(20000, 80000), 'Boros');
     });
   });
