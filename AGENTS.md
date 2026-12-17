@@ -20,7 +20,7 @@ The monorepo runs natively (Flutter SDK on Android Emulator or physical Android 
 ### 1.2 Working Rules
 
 1. Work on one feature (`F1`–`F6` / `FR1`–`FR15`) at a time.
-2. Respect the 5-member file ownership boundaries in `docs/team-division.md`; coordinate before editing shared files (`app/lib/state/game_store.dart`, `app/lib/core/theme/app_theme.dart`, `app/pubspec.yaml`).
+2. Respect the 5-member file ownership boundaries in `docs/team-division.md`; coordinate before editing shared files (`app/lib/providers/game_store.dart`, `app/lib/core/theme/app_theme.dart`, `app/pubspec.yaml`).
 3. Do not mark work complete merely because code was written.
 4. Keep changes strictly inside the requested scope.
 5. Do not silently weaken analyzer lints, SQLite `CHECK`/FK constraints, or verification rules.
@@ -69,16 +69,16 @@ A change is complete only when:
 app/lib/
   main.dart                 app bootstrap, locale init, Provider & AppTheme wiring
   core/
-    constants/              api_endpoints.dart, avatar_catalog.dart, game_rules.dart
+    constants/              api_endpoints.dart
     theme/                  app_theme.dart (AppColors, AppTheme, GameColors)
-    utils/                  formatters.dart, validators.dart
-  models/                   immutable domain models (copyWith, toMap/fromMap)
+  utils/                    formatters.dart, validators.dart
+  models/                   immutable domain models (copyWith, toMap/fromMap, EquipmentCatalog)
+  providers/                game_rules.dart (pure formulas), game_store.dart (single ChangeNotifier)
   services/                 database_helper, token_storage, auth_api_service,
                             sync_api_service, news_service, notification_service
-  state/                    game_store.dart (single ChangeNotifier)
   screens/                  main_navigation_screen, arena/, history/, quest/, profile/
-  widgets/                  hero_avatar.dart, hp_bar.dart, responsive_body.dart
-app/test/                   game_rules_test.dart, game_store_test.dart
+  widgets/                  hero_avatar.dart, hp_bar.dart, responsive_body.dart, soft_card.dart, state_view.dart
+app/test/                   game_rules_test.dart, game_store_test.dart, news_service_test.dart, quest_ui_test.dart
 server/
   database/schema.sql       MySQL DDL (users, user_backups)
   src/
@@ -92,11 +92,11 @@ docs/                       PRD, DESIGN, team-division, requirements/, architect
 
 Rules:
 
-1. Enforce strict one-way P12 layering: **UI (`screens/`, `widgets/`) -> Store (`state/game_store.dart`) -> Services (`services/`)**.
+1. Enforce strict one-way P12 layering: **UI (`screens/`, `widgets/`) -> Store (`providers/game_store.dart`) -> Services (`services/`)**.
 2. Only files inside `app/lib/services/*.dart` may import `sqflite`, `http`, `flutter_secure_storage`, `flutter_local_notifications`, or `timezone`.
 3. Only `GameStore` calls `DatabaseHelper`, `AuthApiService`, `SyncApiService`, and `NotificationService`. Widgets never access SQLite, secure storage, or sync HTTP clients directly.
 4. `QuestScreen` caches `NewsService.fetchFinancialNews()` in `initState()` (never inside `build()`) and claims buffs strictly via `GameStore.claimArticle()`.
-5. All RPG battle, budget overage, daily regeneration, and financial health formulas live exclusively as pure functions in `app/lib/core/constants/game_rules.dart`.
+5. All RPG battle, budget overage, daily regeneration, and financial health formulas live exclusively as pure functions in `app/lib/providers/game_rules.dart`.
 
 ### 2.3 Connectivity Modes, Auth Scope & Team Ownership
 
@@ -116,14 +116,14 @@ Rules:
 - **Integer Rupiah only:** Store, transport, and compute money strictly as whole Rupiah integers (`int` in Dart, `INTEGER` in SQLite, integer numbers in JSON). Never use `double`/`float` for currency.
 - **Formatting:** Format all displayed currency with `formatRupiah()` (`Rp 50.000`, `id_ID` locale) and `FontFeature.tabularFigures()`.
 - **Saving (`Catat Tabungan`):**
-  - `baseDamage = max(1, amount ~/ 1000)`; `damage = isAdventureComplete ? 0 : baseDamage + attackBuff` (`attackBuff` resets to `0` after real damage).
+  - `baseDamage = max(1, amount ~/ 1000)`; `damage = isAdventureComplete ? 0 : baseDamage + attackBuff + equipmentBonusAtk` (`attackBuff` resets to `0` after real damage).
   - `gold += amount ~/ 1000`; `exp += 10 + (amount ~/ 5000)`; `level = 1 + exp ~/ 100`.
   - `heroHp = min(100, heroHp + max(1, amount ~/ 5000))`.
   - Monster defeat grants `+50 Gold` and `+50 EXP` in the same transaction.
 - **Expense (`Catat Pengeluaran` — *New Overage Only*):**
   - `newOverage = max(0, spentBefore + amount - limit) - max(0, spentBefore - limit)`.
   - If `newOverage == 0`: zero penalty.
-  - If `newOverage > 0`: `hpLost = max(1, newOverage ~/ 1000)` and `monsterHeal = isAdventureComplete ? 0 : max(1, newOverage ~/ 2000)`.
+  - If `newOverage > 0`: `rawHpLost = max(1, newOverage ~/ 1000)`, mitigated by equipment `shieldPercent` (capped at `75%`, minimum `1` HP if `rawHpLost > 0`), and `monsterHeal = isAdventureComplete ? 0 : max(1, newOverage ~/ 2000)`.
 - **Hero HP depletion (`hp <= 0`):** If `level > 1`, `level -= 1` and `exp = (level - 1) * 100`; if `level == 1`, `exp = 0`; refill `hp = 100`.
 - **Daily rollover:** On calendar day advance (`todayKey()`), regenerate `+25 HP` per elapsed day (capped at `100`) and reset daily category spend counters; ignore backward device clock changes.
 - **Quest buff:** 10-second reading timer, `+50` attack buff per unique article URL (once ever), max 3 claims/day, active buff cap `+150`.
@@ -135,7 +135,7 @@ Rules:
 
 - `transactions.type`: `'saving'` (*Tabungan*), `'expense'` (*Pengeluaran*).
 - `budgets.category` / `transactions.category`:
-  - `'food'` (*Makan*, default limit `50000`)
+  - `'food'` (*Makanan & Minuman*, default limit `50000`)
   - `'transport'` (*Transportasi*, default limit `20000`)
   - `'entertainment'` (*Hiburan*, default limit `30000`)
   - `'shopping'` (*Belanja*, default limit `50000`)
@@ -144,7 +144,7 @@ Rules:
 - `monsters.id` (ordered by `sort_order` `0`, `1`, `2`):
   - `'kopi'`: *Monster Kopi Susu Mahal* (`300` HP)
   - `'belanja'`: *Monster Belanja Impulsif* (`800` HP)
-  - `'ongkir'`: *Monster Ongkir Makanan* (`1500` HP)
+  - `'sushi'`: *Monster Sushi Mewah* (`1500` HP; legacy `'ongkir'` snapshots mapped on server sync)
 - `AvatarSlot` & `game_state` cosmetic columns (`avatar_catalog.dart`):
   - Slots: `hair`, `headgear`, `armor`, `weapon`.
   - Columns: `equipped_hair` (default `'hair_default'`; `NULL` = bald hero), `equipped_headgear` (`NULL` = none), `equipped_armor` (`NULL` = starter outfit), `equipped_weapon` (`NULL` = none), `owned_items` (JSON array string, default `'["hair_default"]'`).
@@ -169,7 +169,7 @@ Rules:
 ```text
 app/
   assets/images/
-    monster_{kopi,belanja,ongkir}.png
+    monster/monster_{kopi,belanja,sushi}.png
     avatar/{base_body,hair_*,headgear_*,armor_*,weapon_*}.png
   lib/
     core/theme/app_theme.dart       AppColors, AppTheme.light/dark, GameColors

@@ -96,7 +96,7 @@ Request:
   "monsters": [
     { "id": "kopi", "current_hp": 180 },
     { "id": "belanja", "current_hp": 800 },
-    { "id": "ongkir", "current_hp": 1500 }
+    { "id": "sushi", "current_hp": 1500 }
   ],
   "budgets": {
     "food": 50000,
