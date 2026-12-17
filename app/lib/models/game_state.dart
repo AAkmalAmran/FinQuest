@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import '../providers/game_rules.dart';
 import 'equipment_item.dart';
 
 class GameState {
@@ -120,7 +121,7 @@ class GameState {
     for (final id in [equippedArmor, equippedHeadgear, equippedWeapon]) {
       total += EquipmentCatalog.findById(id)?.shieldPercent ?? 0;
     }
-    return min(75, total);
+    return min(GameRules.maxShieldPercent, total);
   }
 
   GameState copyWith({

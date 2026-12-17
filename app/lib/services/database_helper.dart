@@ -278,17 +278,22 @@ class DatabaseHelper {
   Future<void> commitTransactionMutation({
     required GameState gameState,
     Monster? updatedMonster,
+    List<Monster> extraMonsterUpdates = const [],
     required TransactionItem transaction,
   }) async {
     final db = await database;
     await db.transaction((txn) async {
       await txn.insert('transactions', transaction.toDbMap());
+      final monsterUpdates = <Monster>[...extraMonsterUpdates];
       if (updatedMonster != null) {
+        monsterUpdates.insert(0, updatedMonster);
+      }
+      for (final monster in monsterUpdates) {
         await txn.update(
           'monsters',
-          {'current_hp': updatedMonster.currentHp},
+          {'current_hp': monster.currentHp},
           where: 'id = ?',
-          whereArgs: [updatedMonster.id],
+          whereArgs: [monster.id],
         );
       }
       await txn.update(
