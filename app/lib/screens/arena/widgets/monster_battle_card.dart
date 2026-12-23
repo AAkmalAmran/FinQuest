@@ -5,9 +5,11 @@ import '../../../models/monster.dart';
 import '../../../widgets/hp_bar.dart';
 import '../../../widgets/soft_card.dart';
 import 'adventure_complete_card.dart';
+import 'monster_journey_strip.dart';
 import 'monster_stage.dart';
 
-/// Monster Boros card: name, description, "Ganti" pill, dark stage and HP bar.
+/// Monster Boros card: adventure journey strip, name, description, "Ganti"
+/// pill, dark stage and HP bar.
 /// Switches to [AdventureCompleteCard] after the last monster is defeated.
 class MonsterBattleCard extends StatelessWidget {
   const MonsterBattleCard({
@@ -19,6 +21,7 @@ class MonsterBattleCard extends StatelessWidget {
     this.feedbackText,
     this.feedbackIsPositive = true,
     this.shakeTick = 0,
+    this.monsters = const [],
   });
 
   final Monster monster;
@@ -28,6 +31,9 @@ class MonsterBattleCard extends StatelessWidget {
   final String? feedbackText;
   final bool feedbackIsPositive;
   final int shakeTick;
+
+  /// All monsters in adventure order; shows the journey strip when not empty.
+  final List<Monster> monsters;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +52,10 @@ class MonsterBattleCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (monsters.isNotEmpty) ...[
+            MonsterJourneyStrip(monsters: monsters, activeId: monster.id),
+            const SizedBox(height: 12),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -98,6 +108,7 @@ class MonsterBattleCard extends StatelessWidget {
           const SizedBox(height: 12),
           HpBar(
             label: 'HP Monster Boros',
+            icon: Icons.pest_control_outlined,
             current: monster.currentHp,
             max: monster.maxHp,
             fillColor: game.monsterHpFill,

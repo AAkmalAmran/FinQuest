@@ -39,6 +39,18 @@ class MonsterStage extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
+          // Soft floor shadow anchoring the sprite on the stage.
+          Positioned(
+            bottom: 16,
+            child: Container(
+              width: 96,
+              height: 12,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.22),
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
           TweenAnimationBuilder<double>(
             key: ValueKey(shakeTick),
             duration: disableAnimations
@@ -68,26 +80,20 @@ class MonsterStage extends StatelessWidget {
           if (feedbackText != null)
             Positioned(
               top: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 5,
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey('feedback-$shakeTick'),
+                duration: disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 320),
+                curve: Curves.easeOutBack,
+                tween: Tween<double>(begin: 0.6, end: 1),
+                builder: (context, scale, child) => Transform.scale(
+                  scale: scale,
+                  child: Opacity(opacity: scale.clamp(0.0, 1.0), child: child),
                 ),
-                decoration: BoxDecoration(
-                  color: feedbackIsPositive
-                      ? game.buffBadgeFill
-                      : game.damageBadgeFill,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  feedbackText!,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: feedbackIsPositive
-                        ? game.buffBadgeText
-                        : game.onDamageBadge,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                child: _FeedbackPill(
+                  text: feedbackText!,
+                  isPositive: feedbackIsPositive,
                 ),
               ),
             ),
@@ -110,6 +116,47 @@ class MonsterStage extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+}
+
+class _FeedbackPill extends StatelessWidget {
+  const _FeedbackPill({required this.text, required this.isPositive});
+
+  final String text;
+  final bool isPositive;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final game = theme.extension<GameColors>()!;
+    final fg = isPositive ? game.buffBadgeText : game.onDamageBadge;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: isPositive ? game.buffBadgeFill : game.damageBadgeFill,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isPositive ? Icons.flash_on_rounded : Icons.heart_broken_outlined,
+            size: 16,
+            color: fg,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

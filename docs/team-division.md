@@ -70,7 +70,7 @@ Owns visual consistency (`docs/DESIGN.md`), shared UI components, app entry/navi
 * **Screens / UI Built:**
   * **`MainNavigationScreen` (`app/lib/screens/main_navigation_screen.dart`):** Material 3 **3-tab** `NavigationBar` (`Arena`, `Quest & Berita`, `Toko & Profil`) with `IndexedStack` and `WidgetsBindingObserver` triggering daily rollover on app resume.
   * **`ArenaScreen` (`app/lib/screens/arena/arena_screen.dart`):** Main battle screen combining hero stats, monster display (with monster switcher), end-of-adventure restart card, and inline transaction form, plus Victory and Level-Down dialogs.
-  * **`HeroStatusCard`, `MonsterBattleCard`, `InlineTransactionForm` (`app/lib/screens/arena/widgets/*`):** Circular `52px` `HeroAvatar`, level/HP/Gold/XP display, dark monster stage (`#141318`), and inline transaction form with 5 category chips and predicted HP loss warning. Each file stays `<= ~150` lines by delegating to focused sub-widgets: `MonsterStage`, `AdventureCompleteCard`, `MonsterPickerSheet`, `ArenaHintBanner`, `ExpenseCategoryChips`, `OveragePreviewBanner`, `TransactionInputFields`, `TransactionActionButtons`, and `arena_dialogs.dart` (Victory & Level-Down).
+  * **`HeroStatusCard`, `MonsterBattleCard`, `InlineTransactionForm` (`app/lib/screens/arena/widgets/*`):** Circular `52px` `HeroAvatar`, level/HP/Gold/XP display, dark monster stage (`#141318`), and inline transaction form with 5 category chips and predicted HP loss warning. Each file stays `<= ~150` lines by delegating to focused sub-widgets: `MonsterStage`, `MonsterJourneyStrip`, `HeroStatChips`, `QuickAmountChips`, `AdventureCompleteCard`, `MonsterPickerSheet`, `ArenaHintBanner`, `ExpenseCategoryChips`, `OveragePreviewBanner`, `TransactionInputFields`, `TransactionActionButtons`, and `arena_dialogs.dart` (Victory & Level-Down).
   * **Shared Widgets (`HeroAvatar`, `HpBar`, `SoftCard`, `StatPillBadge`, `ResponsiveBody`, `StateView`):** Circular layered `Stack` (`body_default` → `armor` → `headgear` → `weapon`), pill HP bar, soft-elevated cards (`18px` radius), and 600 dp max-width centered responsive wrapper.
 * **Theme & Utilities Scope:**
   * Implement `app_theme.dart` (`AppColors`, `AppTheme.light`, `AppTheme.dark`, and `GameColors` `ThemeExtension`) strictly following Clean Material 3 tokens in `docs/DESIGN.md`.
@@ -85,7 +85,7 @@ Owns visual consistency (`docs/DESIGN.md`), shared UI components, app entry/navi
   * `app/lib/screens/main_navigation_screen.dart`
   * `app/lib/screens/arena/**`
   * `app/assets/images/**`, `app/assets/google_fonts/**`
-  * `app/test/design_system_test.dart`
+  * `app/test/{design_system_test,arena_ui_test}.dart`
 * **FR / NFR Coverage:** UI for `FR1–FR4`, `FR15` (HeroAvatar), `NFR2` (offline fonts), `NFR4`, `NFR5` (Arena file sizes), `NFR8`.
 
 ---

@@ -153,9 +153,10 @@ class _ArenaScreenState extends State<ArenaScreen> {
                       feedbackText: _battleFeedback,
                       feedbackIsPositive: _feedbackPositive,
                       shakeTick: _shakeTick,
+                      monsters: monsters,
                     ),
                     const SizedBox(height: 14),
-                    ArenaHintBanner(attackBuff: state.attackBuff),
+                    const ArenaHintBanner(),
                     const SizedBox(height: 14),
                     InlineTransactionForm(
                       onSavingCompleted: _onSavingCompleted,

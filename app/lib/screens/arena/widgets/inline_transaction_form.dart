@@ -8,6 +8,7 @@ import '../../../providers/game_store.dart';
 import '../../../widgets/soft_card.dart';
 import 'expense_category_chips.dart';
 import 'overage_preview_banner.dart';
+import 'quick_amount_chips.dart';
 import 'transaction_action_buttons.dart';
 import 'transaction_input_fields.dart';
 
@@ -136,6 +137,17 @@ class _InlineTransactionFormState extends State<InlineTransactionForm> {
             TransactionInputFields(
               amountController: _amountController,
               descController: _descController,
+            ),
+            const SizedBox(height: 10),
+            QuickAmountChips(
+              selectedAmount: int.tryParse(_amountController.text.trim()),
+              onSelected: (amount) =>
+                  _amountController.value = TextEditingValue(
+                    text: '$amount',
+                    selection: TextSelection.collapsed(
+                      offset: '$amount'.length,
+                    ),
+                  ),
             ),
             const SizedBox(height: 12),
             Text(
