@@ -105,7 +105,7 @@ Rules:
 - **Token handling:** Store the JWT Bearer token exclusively in `flutter_secure_storage` (`TokenStorage`). Logging out (`POST /api/v1/auth/logout`) clears the token and returns to Guest Mode while **preserving all local SQLite data**.
 - **Server authorization:** Express controllers derive `user_id` strictly from the verified JWT Bearer token in `auth.middleware.js`—never trust a `user_id` sent in request bodies or query parameters.
 - **5-member branch & file ownership (`docs/team-division.md`):**
-  - Member 1 (`feat/server-auth-release`): `server/**`, `database_helper`, `token_storage`, `auth_api_service`, `sync_api_service`, `user_session`, `login_screen`, `register_screen`, `cloud_sync_card`, `app/android/**`, `README.md`.
+  - Member 1 (`feat/server-auth-release`): `server/**`, `database_helper`, `token_storage`, `auth_api_service`, `sync_api_service`, `user_session`, `screens/auth/**`, `cloud_sync_card`, `app/android/**`, `README.md`.
   - Member 2 (`feat/game-logic-quest`): `game_rules`, `avatar_catalog`, `api_endpoints`, core models, `news_service`, `game_store`, `screens/quest/**`, `app/test/**`.
   - Member 3 (`feat/theme-arena-ui`): `main.dart`, `app_theme`, `formatters`, `validators`, `widgets/{hero_avatar,hp_bar,responsive_body}`, `main_navigation_screen`, `screens/arena/**`, `app/assets/images/**`.
   - Member 4 (`feat/history-crud-ui`): `screens/history/**`.
@@ -178,7 +178,8 @@ app/
       arena/                        arena_screen, hero_status, monster_display, attack_form
       history/                      history_screen, transaction_detail_screen, transaction_edit_screen
       quest/                        quest_screen, news_card, article_reader_sheet
-      profile/                      profile_screen, login_screen, register_screen,
+      auth/                         login_screen, register_screen, widgets/
+      profile/                      profile_screen,
                                     avatar_shop_sheet, budget_settings_sheet, cloud_sync_card
     widgets/                        hero_avatar, hp_bar, responsive_body
 ```

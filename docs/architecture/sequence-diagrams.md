@@ -102,7 +102,7 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     actor U as User
-    participant Prof as Profile / LoginScreen
+    participant Prof as Profile / Auth (LoginScreen)
     participant Store as GameStore
     participant Auth as AuthApiService
     participant Sec as TokenStorage
