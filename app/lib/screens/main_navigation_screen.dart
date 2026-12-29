@@ -9,6 +9,8 @@ import 'profile/profile_screen.dart';
 import 'quest/quest_screen.dart';
 import 'widgets/finquest_bottom_nav_bar.dart';
 
+/// App shell (FR1): 4-tab bottom bar with a centered quick-add button,
+/// an `IndexedStack`, a pending-quest dot, and daily rollover on resume.
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 

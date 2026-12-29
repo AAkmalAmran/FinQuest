@@ -18,8 +18,8 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 - [x] **Express + MySQL Backend (`server/`):** Auth (`/api/v1/auth/*`) and Cloud Sync (`/api/v1/sync/*`) endpoints + 17/17 passing automated tests (`npm --prefix server test`).
 - [-] **Shared `app/pubspec.yaml` Dependencies & Assets:**
   - Installed: `provider`, `sqflite`, `path`, `http`, `flutter_secure_storage`, `intl`, `google_fonts`, `flutter_local_notifications`, `timezone`, `cached_network_image`.
-  - Declared assets: `assets/images/avatar/` (10 PNGs), `assets/images/logo/` (1 PNG), and `assets/images/monster/` (3 PNGs).
-  - Remaining gaps/regressions: `google_fonts` is outside the locked offline dependency list in `docs/PRD.md`, and bundled offline `.ttf` fonts (`Pixelify Sans`, `Plus Jakarta Sans`) are still pending.
+  - Declared assets: `assets/images/avatar/` (10 PNGs), `assets/images/logo/` (1 PNG), `assets/images/monster/` (3 PNGs), and `assets/google_fonts/` (bundled offline `Plus Jakarta Sans` TTFs + `OFL.txt`).
+  - Remaining gaps/regressions: `google_fonts` runtime package is retained with `GoogleFonts.config.allowRuntimeFetching = false` for offline rendering (`NFR2`).
 
 ---
 
@@ -62,14 +62,14 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 
 ### Member 3 — Design System, Navigation Shell & Arena UI (`feat/theme-arena-ui`)
 
-- [-] `app/lib/core/theme/app_theme.dart` (`AppColors`, `AppTheme.light`, `AppTheme.dark`, `GameColors` implemented; deviates from `docs/DESIGN.md` Parchment/Forest pixel theme by using Royal Purple + `google_fonts` `Plus Jakarta Sans` without offline `Pixelify Sans` — code/docs alignment pending)
-- [-] `app/lib/core/utils/{formatters,validators}.dart` (implemented at `app/lib/utils/{formatters,validators}.dart` with `formatRupiah`, `formatDate`, `formatShortDate`, `dateKey`, `todayKey`, `tabularStyle`, and Indonesian `Validators`; path differs from spec and `flutter test` pending)
-- [-] `app/lib/widgets/{hero_avatar,hp_bar,responsive_body}.dart` (all 3 implemented plus `soft_card.dart` and `state_view.dart`; `HeroAvatar` uses `FilterQuality.medium` and 3 slots without `hair`; pending green `flutter test`)
-- [-] `app/lib/main.dart` (`initializeDateFormatting('id_ID')`, `NotificationService.init()`, `ChangeNotifierProvider<GameStore>`, `AppTheme.light`/`dark` wired to real `TokenStorage`/`AuthApiService`/`SyncApiService`, and `home: SplashScreen()` leading into `MainNavigationScreen`)
+- [x] `app/lib/core/theme/app_theme.dart` (`AppColors`, `AppTheme.light`/`dark`, `GameColors` match Clean M3 `docs/DESIGN.md` v6.1; WCAG fixes `goldBadge` `#9A5B00`, `buffBadge` `#A15C00`, new `savingAction` and `damageBadge` tokens; every text pair >= 4.5:1 in Light & Dark, enforced by `app/test/design_system_test.dart`; `flutter analyze` 0 issues)
+- [x] `app/lib/utils/{formatters,rupiah_input_formatter,validators}.dart` (documented path per `docs/PRD.md` v6.0; `formatRupiah`, `dateKey`, `RupiahInputFormatter`, and Indonesian `Validators` covered by `design_system_test.dart` & `arena_nav_ui_test.dart`)
+- [x] `app/lib/widgets/{hero_avatar,hp_bar,responsive_body,soft_card,state_view}.dart` (`HpBar` gained optional `icon`, `unit`, eased fill animation, semantics label, and a `criticalThreshold` warning that pairs an icon with *"Kritis"* text; `ResponsiveBody` 600 dp cap tested)
+- [x] `app/lib/main.dart` (`id_ID` locale, `GoogleFonts.config.allowRuntimeFetching = false`, real `TokenStorage`/`AuthApiService`/`SyncApiService` wiring, and `home: SplashScreen()` leading into `MainNavigationScreen`)
 - [x] `app/lib/screens/splash_screen.dart` (brief logo splash screen displaying `assets/images/logo/logo.png` while awaiting `GameStore.init()`, wired in `main.dart`; verified via `flutter analyze` and `app/test/splash_screen_test.dart`)
-- [x] `app/lib/screens/main_navigation_screen.dart` & `app/lib/screens/widgets/{finquest_bottom_nav_bar,nav_tab_item}.dart` (4-tab `IndexedStack`: `Arena`, `Riwayat`, `Quest`, `Profil` + centered Royal Purple `+` quick-focus button and `WidgetsBindingObserver` daily rollover; verified via `flutter analyze` and `app/test/arena_nav_ui_test.dart`)
-- [x] `app/lib/screens/arena/arena_screen.dart` & `widgets/{arena_header,arena_dialogs,monster_battle_card,monster_stage_visual,monster_hp_section,inline_transaction_form,nominal_input_box,transaction_form_parts}.dart` (redesigned Royal Purple Arena with greeting header + `HeroAvatar`/`Gold`, unified Monster battle card with radial glow & shake, segmented `Tabungan`/`Pengeluaran` form with `RupiahInputFormatter`, all files `<= 150` lines and `0` hardcoded colors; verified via `flutter analyze` and `app/test/arena_nav_ui_test.dart`)
-- [-] `app/assets/images/monster/monster_{kopi,belanja,sushi}.png`, `app/assets/images/avatar/*.png`, and bundled offline fonts (3 monster PNGs and 10 avatar PNGs added; `monster_sushi.png` used instead of `monster_ongkir.png`, and bundled offline `.ttf` fonts are still missing)
+- [x] `app/lib/screens/main_navigation_screen.dart` & `app/lib/screens/widgets/{finquest_bottom_nav_bar,nav_tab_item}.dart` (4-tab `IndexedStack`: `Arena`, `Riwayat`, `Quest`, `Profil` + centered Royal Purple `+` quick-focus button, pending-quest dot, and `WidgetsBindingObserver` daily rollover; verified via `flutter analyze` and `app/test/arena_nav_ui_test.dart`)
+- [x] `app/lib/screens/arena/arena_screen.dart` & `widgets/{arena_header,arena_dialogs,monster_battle_card,monster_stage_visual,monster_hp_section,inline_transaction_form,nominal_input_box,transaction_form_parts}.dart` (redesigned Royal Purple Arena with greeting header + `HeroAvatar`/`Gold`, unified Monster battle card with radial glow & shake, segmented `Tabungan`/`Pengeluaran` form with `RupiahInputFormatter`, `SingleChildScrollView` dialog safety, all files `<= 150` lines and `0` hardcoded colors; verified via `flutter analyze`, `app/test/design_system_test.dart`, and `app/test/arena_nav_ui_test.dart`)
+- [x] `app/assets/images/monster/monster_{kopi,belanja,sushi}.png`, `app/assets/images/avatar/*.png`, `app/assets/images/logo/logo.png`, and `app/assets/google_fonts/PlusJakartaSans-{Regular,Medium,SemiBold,Bold}.ttf` + `OFL.txt` (declared in `pubspec.yaml`)
 
 ### Member 4 — History & Full CRUD UI (`feat/history-crud-ui`)
 
@@ -114,9 +114,9 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 | ID | Target | Status | Remaining Gap(s) |
 | :--- | :--- | :--- | :--- |
 | `NFR1` | 60 fps scrolling & scoped rebuilds | `PARTIAL` | `context.select`, `ListView.separated`, `CachedNetworkImage(memCacheHeight: 180)` implemented; `--profile` 60 fps verification pending |
-| `NFR2` | 100% offline reliability & atomic writes | `PARTIAL` | `DatabaseHelper` atomic transactions & offline `NewsService` fallback implemented; `google_fonts` runtime fetch vs bundled `.ttf` fonts and airplane-mode QA pending |
+| `NFR2` | 100% offline reliability & atomic writes | `PARTIAL` | `DatabaseHelper` atomic transactions & offline `NewsService` fallback implemented; bundled `Plus Jakarta Sans` `.ttf` with runtime fetching disabled (done); airplane-mode device QA pending |
 | `NFR3` | Token security, JWT ownership, obfuscation, minimal permissions | `PARTIAL` | `server/` JWT isolation, `TokenStorage` (`flutter_secure_storage`), `AuthApiService`/`SyncApiService` wired in `GameStore`, `AndroidManifest.xml` permissions done; `--obfuscate` release build pending |
-| `NFR4` | Material 3 theme, WCAG contrast, Light/Dark, `ResponsiveBody` | `PARTIAL` | `AppTheme.light`/`dark`, `GameColors`, `ResponsiveBody`, all screens implemented; Royal Purple + `google_fonts` deviates from `docs/DESIGN.md`, dual-theme & `360x640` QA pending |
+| `NFR4` | Material 3 theme, WCAG contrast, Light/Dark, `ResponsiveBody` | `PARTIAL` | `AppTheme.light`/`dark`, `GameColors`, `ResponsiveBody`, all screens implemented; tokens match `docs/DESIGN.md` v6.1 with all text pairs >= 4.5:1 (automated) and Arena verified in Light/Dark at `360x640` in widget tests; on-device QA pending |
 | `NFR5` | P12 layering, 0 analyzer errors/warnings, widgets <= 150 lines | `PARTIAL` | `app/` passes `flutter analyze` with 0 issues and all `screens/quest/**` widgets <= 140 lines; `profile_screen.dart` still exceeds `~150` lines |
 | `NFR6` | Android 13+ notification permission & graceful denial | `PARTIAL` | `NotificationService`, `AndroidManifest.xml` (`POST_NOTIFICATIONS`), and `ProfileScreen` toggle + denial SnackBar implemented; device QA pending |
 | `NFR7` | Integer Rupiah math, SQLite `CHECK`/FK constraints, atomic restore | `DONE` | Integer math, SQLite `CHECK`/FK constraints, atomic restore, `game_rules_test.dart`, and `game_store_test.dart` passing |

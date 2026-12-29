@@ -8,12 +8,13 @@ This document describes the screen-to-screen navigation flows (*User Flow*) for 
 
 ## 1. Main Navigation Overview
 
-The application uses an **Offline-First Guest Mode** approach: upon launch, the user lands directly on the **Arena** screen without being forced to register or log in. Primary navigation uses a Material 3 `NavigationBar` at the bottom of the screen with 4 main tabs:
+The application uses an **Offline-First Guest Mode** approach: upon launch, the user lands directly on the **Arena** screen without being forced to register or log in. Primary navigation uses a Material 3 `NavigationBar` at the bottom of the screen with 3 main tabs (kept alive with `IndexedStack`; returning to the app triggers the daily rollover check):
 
 1. **Arena** (`ArenaScreen`) — Log savings/expenses and battle *Monster Boros*.
-2. **Riwayat / History** (`HistoryScreen`) — Browse the latest 100 transactions, view details, edit, and delete (with *Undo*).
-3. **Quest** (`QuestScreen`) — Daily financial literacy mission reading business news (NewsAPI) to claim attack buffs.
-4. **Profil / Profile** (`ProfileScreen`) — Hero statistics, daily spending limits, 20:00 WIB reminder toggle, and optional account & cloud backup/restore.
+2. **Quest & Berita** (`QuestScreen`) — Daily financial literacy mission reading business news (NewsAPI) to claim attack buffs.
+3. **Toko & Profil** (`ProfileScreen`) — Hero statistics, inline equipment shop, recent transactions, daily spending limits, 20:00 WIB reminder toggle, and optional account & cloud backup/restore.
+
+**Riwayat / History** (`HistoryScreen`) is not a bottom tab: it is pushed from **Toko & Profil** via *"Lihat Semua >"* to browse the latest 100 transactions, view details, edit, and delete (with *Undo*).
 
 ---
 
@@ -49,7 +50,7 @@ flowchart TD
     CheckHP -->|"No"| Arena
 
     %% F3: History & Full CRUD
-    Nav --> History["F3: History (Riwayat)"]:::screen
+    Profile -->|"Tap 'Lihat Semua >'"| History["F3: History (Riwayat)"]:::screen
     History -->|"Tap transaction item"| Detail["Transaction Detail"]:::screen
     Detail -->|"Tap 'Ubah'"| Edit["Edit Transaction Form"]:::screen
     Edit -->|"Tap 'Simpan'"| History
@@ -121,8 +122,8 @@ This compact text summary can be copied directly into proposals or presentation 
   ├── Fill form + [Catat Tabungan] ──> Attack Monster (+Gold/EXP/HP) ──(Monster HP = 0)──> (Victory Dialog) ──> [Arena]
   └── Fill form + [Catat Pengeluaran] ──> Check Daily Limit ──(overage)──> Hero HP Loss ──(HP = 0)──> (Level-Down Dialog) ──> [Arena]
 
-[History] ──tap item──> [Detail] ──┬── Ubah ──> [Edit Form] ──Simpan──> [History]
-                                   └── Hapus ──> (Confirm Dialog) ──> [History] + SnackBar "Urungkan"
+[Profile] ──Lihat Semua >──> [History] ──tap item──> [Detail] ──┬── Ubah ──> [Edit Form] ──Simpan──> [History]
+                                                                └── Hapus ──> (Confirm Dialog) ──> [History] + SnackBar "Urungkan"
 
 [Quest] ──tap article──> (Reader Bottom Sheet) ──wait 10s & Klaim Buff──> [Quest] (+50 Attack Buff)
 
@@ -138,8 +139,8 @@ This compact text summary can be copied directly into proposals or presentation 
 | Screen / UI Component | File Path (`app/lib/`) | Feature |
 | :--- | :--- | :--- |
 | Splash Screen (Logo) | `screens/splash_screen.dart` | Global |
-| Main Navigation (`NavigationBar`) | `screens/main_navigation_screen.dart` | Global |
-| Battle Arena & Input Form | `screens/arena/arena_screen.dart` | F1 |
+| Main Navigation (4-tab + `+`) | `screens/main_navigation_screen.dart` | Global |
+| Battle Arena & Input Form | `screens/arena/arena_screen.dart` (+ `screens/arena/widgets/*`) | F1 |
 | Transaction History List | `screens/history/history_screen.dart` | F3 |
 | Transaction Detail | `screens/history/transaction_detail_screen.dart` | F3 |
 | Edit Transaction | `screens/history/transaction_edit_screen.dart` | F3 |

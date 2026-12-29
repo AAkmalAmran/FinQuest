@@ -91,31 +91,28 @@ Future<void> showArenaVictoryDialog(
           ),
         ],
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${result.defeatedMonsterName} berhasil dikalahkan!',
-            style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
-          StatPillBadge(
-            label: '+${result.goldEarned} Gold',
-            icon: Icons.monetization_on_outlined,
-            backgroundColor: game.goldBadgeFill,
-            foregroundColor: game.goldBadgeText,
-          ),
-          const SizedBox(height: 8),
-          Text('Total EXP didapat: +${result.expEarned} XP${result.leveledUp ? "\nNaik ke Level ${result.newLevel}!" : ""}', style: theme.textTheme.bodyMedium),
-        ],
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(result.adventureCompleted ? 'Lanjutkan' : 'Lawan Monster Berikutnya'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${result.defeatedMonsterName} berhasil dikalahkan!',
+              style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            StatPillBadge(
+              label: '+${result.goldEarned} Gold',
+              icon: Icons.monetization_on_outlined,
+              backgroundColor: game.goldBadgeFill,
+              foregroundColor: game.goldBadgeText,
+            ),
+            const SizedBox(height: 8),
+            Text('Total EXP didapat: +${result.expEarned} XP${result.leveledUp ? "\nNaik ke Level ${result.newLevel}!" : ""}', style: theme.textTheme.bodyMedium),
+          ],
         ),
-      ],
+      ),
+      actions: [FilledButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(result.adventureCompleted ? 'Lanjutkan' : 'Lawan Monster Berikutnya'))],
     ),
   );
 }
@@ -128,7 +125,12 @@ Future<void> showArenaLevelDownDialog(BuildContext context, int newLevel) {
     barrierDismissible: false,
     builder: (dialogContext) => AlertDialog(
       title: Row(children: [Icon(Icons.heart_broken_outlined, color: game.monsterHpText), const SizedBox(width: 8), const Expanded(child: Text('HP Pahlawan Habis!'))]),
-      content: Text('Pengeluaran berlebih membuat HP mencapai 0. Pahlawan bangkit kembali dengan 100 HP pada Level $newLevel. Ayo jaga anggaran harian!', style: theme.textTheme.bodyMedium),
+      content: SingleChildScrollView(
+        child: Text(
+          'Pengeluaran berlebih membuat HP mencapai 0. Pahlawan bangkit kembali dengan 100 HP pada Level $newLevel. Ayo jaga anggaran harian!',
+          style: theme.textTheme.bodyMedium,
+        ),
+      ),
       actions: [FilledButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Mengerti'))],
     ),
   );

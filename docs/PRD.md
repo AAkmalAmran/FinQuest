@@ -148,6 +148,7 @@ FinQuest/
     ├── ios/
     ├── pubspec.yaml
     ├── .gitignore                          # Flutter ignores (build/, .dart_tool/, key.properties)
+    ├── assets/google_fonts/                 # Bundled Plus Jakarta Sans TTFs (offline, SIL OFL)
     ├── assets/images/
     │   ├── logo/
     │   │   └── logo.png
@@ -234,6 +235,9 @@ FinQuest/
     │       └── state_view.dart             # AppLoadingView, AppEmptyView, AppErrorView
     └── test/
         ├── game_rules_test.dart
+        ├── design_system_test.dart         # WCAG contrast, formatters, Arena widgets
+        ├── arena_nav_ui_test.dart          # 4-tab navbar, '+' focus, redesigned Arena
+        ├── splash_screen_test.dart         # Startup logo splash & GameStore.init() wait
         └── widget_test.dart
 ```
 

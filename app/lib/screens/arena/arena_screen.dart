@@ -3,17 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../models/game_results.dart';
-import '../../../models/game_state.dart';
-import '../../../models/monster.dart';
-import '../../../providers/game_store.dart';
-import '../../../widgets/responsive_body.dart';
-import '../../../widgets/state_view.dart';
+import '../../models/game_results.dart';
+import '../../models/game_state.dart';
+import '../../models/monster.dart';
+import '../../providers/game_store.dart';
+import '../../widgets/responsive_body.dart';
+import '../../widgets/state_view.dart';
 import 'widgets/arena_dialogs.dart';
 import 'widgets/arena_header.dart';
 import 'widgets/inline_transaction_form.dart';
 import 'widgets/monster_battle_card.dart';
 
+/// Arena tab (default start screen): hero header, monster battle stage,
+/// and the segmented saving/expense form (FR1–FR4).
 class ArenaScreen extends StatefulWidget {
   const ArenaScreen({super.key, this.focusRequestTick = 0});
 
@@ -70,33 +72,35 @@ class _ArenaScreenState extends State<ArenaScreen> {
     if (selectedId != null && mounted) await context.read<GameStore>().switchMonster(selectedId);
   }
 
+  void _showSnackBar(String message) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+
   Future<void> _onSavingCompleted(SavingResult result) async {
     if (result.damageDealt > 0) _showBattleFeedback('-${result.damageDealt} HP Monster', isPositive: true);
+    if (!mounted) return;
     if (result.defeatedMonsterName != null) {
       await showArenaVictoryDialog(context, result);
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-          'Tabungan dicatat! -${result.damageDealt} HP Monster, +${result.goldEarned} Gold, +${result.expEarned} XP'
-          '${result.leveledUp ? " • Naik ke Level ${result.newLevel}!" : ""}',
-        ),
-      ));
+      return;
     }
+    _showSnackBar(
+      'Tabungan dicatat! -${result.damageDealt} HP Monster, +${result.goldEarned} Gold, +${result.expEarned} XP'
+      '${result.leveledUp ? " • Naik ke Level ${result.newLevel}!" : ""}',
+    );
   }
 
   Future<void> _onExpenseCompleted(ExpenseResult result) async {
     if (result.hpLost > 0) _showBattleFeedback('Hero -${result.hpLost} HP', isPositive: false);
+    if (!mounted) return;
     if (result.leveledDown) {
       await showArenaLevelDownDialog(context, result.newLevel);
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-          result.hpLost > 0
-              ? 'Melebihi batas harian! Hero -${result.hpLost} HP${result.monsterHealed > 0 ? ", Monster +${result.monsterHealed} HP" : ""}'
-              : 'Pengeluaran dicatat. Anggaran hari ini masih aman!',
-        ),
-      ));
+      return;
     }
+    _showSnackBar(
+      result.hpLost > 0
+          ? 'Melebihi batas harian! Hero -${result.hpLost} HP${result.monsterHealed > 0 ? ", Monster +${result.monsterHealed} HP" : ""}'
+          : 'Pengeluaran dicatat. Anggaran hari ini masih aman!',
+    );
   }
 
   @override
@@ -114,6 +118,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
             : error != null
                 ? AppErrorView(message: error, onRetry: () => context.read<GameStore>().init())
                 : SingleChildScrollView(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     child: ResponsiveBody(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                       child: Column(
@@ -131,10 +136,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                             shakeTick: _shakeTick,
                           ),
                           const SizedBox(height: 14),
-                          KeyedSubtree(
-                            key: _formSectionKey,
-                            child: InlineTransactionForm(amountFocusNode: _amountFocusNode, onSavingCompleted: _onSavingCompleted, onExpenseCompleted: _onExpenseCompleted),
-                          ),
+                          KeyedSubtree(key: _formSectionKey, child: InlineTransactionForm(amountFocusNode: _amountFocusNode, onSavingCompleted: _onSavingCompleted, onExpenseCompleted: _onExpenseCompleted)),
                         ],
                       ),
                     ),

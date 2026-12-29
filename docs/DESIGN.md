@@ -30,11 +30,13 @@ FinQuest mengusung gaya **Clean Material 3 Gamified Finance** yang memadukan ant
 | :--- | :--- | :--- | :--- |
 | `heroHp` | `#4CAF50` | `#2E7D32` | Progress bar HP Hero & indikator pemulihan HP |
 | `monsterHp` | `#E53935` | `#D32F2F` | Judul Monster Boros & progress bar HP Monster |
-| `goldBadge` | `#FFF3D1` | `#D98200` | Pill badge Koin Emas (`$ 50`, `$ 15 Gold`) & harga item |
+| `goldBadge` | `#FFF3D1` | `#9A5B00` | Pill badge Koin Emas (`$ 50`, `$ 15 Gold`) & harga item |
 | `xpBadge` | `#E3F2FD` | `#1565C0` | Pill badge XP (`0 XP`) & ikon proteksi tameng |
-| `buffBadge` | `#FFF4CC` | `#C77700` | Pill badge `+40 Buff ATK` / `+50 Buff ATK` & ikon petir |
+| `buffBadge` | `#FFF4CC` | `#A15C00` | Pill badge `+40 Buff ATK` / `+50 Buff ATK` & ikon petir |
 | `monsterStageBg` | `#141318` | `#FFFFFF` | Panggung gelap membulat (`radius: 16`) tempat ilustrasi Monster |
-| `buttonDisabled` | `#E0DCE6` | `#8E8A99` | Tombol `Kurang` saat Gold belum mencukupi harga item |
+| `buttonDisabled` | `#E0DCE6` | `#8E8A99` | Tombol `Kurang` saat Gold belum mencukupi harga item (komponen nonaktif, dikecualikan dari WCAG 1.4.3) |
+| `savingAction` | `#2E7D32` | `#FFFFFF` | Tombol utama **Catat Tabungan** |
+| `damageBadge` | `#C62828` | `#FFFFFF` | Pill umpan balik `Hero -N HP` di panggung monster |
 
 ### 2.3 Dark Mode Tokens
 | Token | Hex | Penggunaan |
@@ -44,11 +46,32 @@ FinQuest mengusung gaya **Clean Material 3 Gamified Finance** yang memadukan ant
 | `scaffoldDark` | `#121117` | Latar utama mode gelap |
 | `surfaceCardDark` | `#1E1C26` | Permukaan kartu mode gelap |
 | `surfaceInputDark` | `#2A2735` | Latar input field mode gelap |
+| `textSecondaryDark` | `#B3AEC2` | Subjudul & label sekunder mode gelap |
+| `outlineDark` | `#3A3649` | Garis tepi halus mode gelap |
+
+`GameColors.dark()` memakai varian terang dari warna semantik agar tetap terbaca di kartu gelap: `heroHp` `#66BB6A`/`#A5D6A7`, `monsterHp` `#EF5350`/`#FF8A80`, `goldBadge` `#3D3014`/`#FFD54F`, `xpBadge` `#162B45`/`#90CAF9`, `buffBadge` `#3D2E12`/`#FFCA28`, `savingAction` `#66BB6A`/`#121117`, `damageBadge` `#FF8A80`/`#121117`.
+
+### 2.4 Kontras WCAG (terverifikasi `app/test/design_system_test.dart`)
+Semua pasangan teks berikut wajib `>= 4.5:1` di Light **dan** Dark mode; test otomatis gagal jika token diubah di bawah ambang ini.
+
+| Pasangan (teks / latar) | Light | Dark |
+| :--- | :--- | :--- |
+| `onPrimary` / `primary` | 8.02 | 7.84 |
+| `goldBadge` text / fill | 4.91 | 9.12 |
+| `buffBadge` text / fill | 4.71 | 8.59 |
+| `xpBadge` text / fill | 5.03 | 8.19 |
+| `savingAction` text / fill | 5.13 | 7.94 |
+| `damageBadge` text / fill | 5.62 | 8.23 |
+| `textSecondary` / `surfaceCard` | 4.96 | 7.80 |
+
+> **Revisi v6.1:** `goldBadge` (`#D98200`, 2.66:1) dan `buffBadge` (`#C77700`, 3.14:1) diturunkan kecerahannya, serta tombol **Catat Tabungan** tidak lagi memakai teks putih di atas `heroHp` fill `#4CAF50` (2.78:1). Status tidak pernah disampaikan dengan warna saja: chip kategori memakai tanda centang, banner overage memakai ikon peringatan + teks.
 
 ---
 
-## 3. Tipografi (`Plus Jakarta Sans` / `Inter`)
+## 3. Tipografi (`Plus Jakarta Sans`)
 Menggunakan font *sans-serif* geometris modern (**`Plus Jakarta Sans`**) di seluruh layar dengan dukungan `FontFeature.tabularFigures()` pada seluruh nominal Rupiah, HP, Gold, XP, dan timer.
+
+**Offline (NFR2):** Bobot `Regular` (400), `Medium` (500), `SemiBold` (600), dan `Bold` (700) dibundel sebagai `app/assets/google_fonts/PlusJakartaSans-*.ttf` (lisensi SIL OFL 1.1, `OFL.txt`). `main.dart` menyetel `GoogleFonts.config.allowRuntimeFetching = false`, sehingga `google_fonts` hanya memuat dari aset dan tidak pernah mengunduh font saat runtime.
 
 | Gaya Teks | Ukuran | Ketebalan | Penggunaan |
 | :--- | :--- | :--- | :--- |
@@ -71,7 +94,13 @@ Menggunakan font *sans-serif* geometris modern (**`Plus Jakarta Sans`**) di selu
 ### 4.2 Komponen Spesifik
 1. **AppBar:** Tinggi `56 px`, warna solid `#5E35B1`, judul putih rata tengah (atau rata kiri dengan ikon aksi putih di kanan seperti tombol tukar/refresh).
 2. **Progress Bar (HP Hero & HP Monster):** Tinggi `10 px`, sudut membulat penuh (`BorderRadius.circular(999)`), trek latar abu-abu lembut (`#E6E2EE`), label teks di atas kiri dan rasio angka di atas kanan (`100 / 100 HP (100%)`).
-3. **Hero Avatar Container:** Lingkaran berdiameter `52 px` (di Arena) dan `64 px` (di Toko & Profil) dengan latar `#EDE7F6` yang merender tumpukan `Stack` PNG transparan (`body_default`, `armor`, `headgear`, `weapon`).
+3. **Hero Avatar Container:** Lingkaran berdiameter `52 px` (di Arena) dan `64 px` (di Toko & Profil) dengan latar `#EDE7F6` yang merender tumpukan `Stack` PNG transparan (`body_default`, `armor`, `headgear`, `weapon`). Karena aset bergaya ilustrasi *2D Chibi* (bukan *pixel art*), sprite Hero dan Monster dirender dengan `FilterQuality.medium` dan `errorBuilder` fallback ikon.
 4. **Monster Stage Container:** Kotak membulat (`BorderRadius.circular(16)`), tinggi `170 px`, latar `#141318` (gelap kontras) dengan ilustrasi `monster_*.png` di tengahnya, dilengkapi tombol pill `Ganti` di pojok kanan atas kartu.
 5. **Input Field:** Sudut membulat `14 px`, latar `#EFEBF5`, tanpa garis batas luar, dilengkapi ikon abu-abu gelap di sisi kiri (`Nominal Uang (Rp)`, `Catatan / Alasan`).
-6. **Bottom Navigation Bar:** 3 tab utama (`Arena`, `Quest & Berita`, `Toko & Profil`) dengan indikator kapsul lavender `#EDE7F6` pada tab yang aktif.
+6. **Bottom Navigation Bar:** 3 tab utama (`Arena`, `Quest & Berita`, `Toko & Profil`) dengan indikator kapsul lavender `#EDE7F6` pada tab yang aktif. *Riwayat* dibuka dari Toko & Profil (*"Lihat Semua >"*), bukan tab terpisah.
+7. **Touch Target & Layout:** Semua tombol minimal `48x48 dp` (pill `Ganti` 34 dp secara visual dengan `MaterialTapTargetSize.padded`). Setiap layar dibungkus `ResponsiveBody` (maks. `600 dp`, rata tengah) dan form Arena berada di dalam `SingleChildScrollView` agar aman saat keyboard terbuka di `360x640 dp`.
+8. **Kartu Hero (Arena):** Avatar `52 px` dengan badge `Lv N` (pill `primary`/`onPrimary`, border `surfaceCard` 2 px) di pojok kanan bawah, pill Gold dengan ikon koin, bar HP Hero (ikon hati; label *"Kritis"* + ikon peringatan saat HP <= 25%), bar EXP `8 px` berwarna `xpBadge` (*"EXP menuju Level N+1"*), lalu chip statistik `ATK Perlengkapan` (`primaryContainer`), `Tameng %` (`xpBadge`), dan `Buff Quest` (`buffBadge`, atau `surfaceInput` saat kosong).
+9. **Strip Perjalanan Monster:** 3 lingkaran (`24 px`, aktif `30 px`) terhubung garis 2 px: sudah kalah = `savingAction` + ikon centang, sedang dilawan = `primary` + ikon pedang, belum dilawan = `surfaceInput` + ikon gembok, diikuti label *"Monster N dari 3"*.
+10. **Umpan Balik Pertarungan:** Pill di atas panggung muncul dengan animasi *scale* `320 ms` (`easeOutBack`; nonaktif saat *reduce motion*) dan ikon petir (serangan) atau hati patah (damage Hero). Panggung memiliki bayangan lantai elips `primary` 22%.
+11. **Chip Nominal Cepat:** `ChoiceChip` horizontal `Rp 5.000`, `Rp 10.000`, `Rp 25.000`, `Rp 50.000` di bawah kolom nominal; terpilih = `primaryContainer`.
+12. **Badge Quest di Navigasi:** `Badge` `primary`/`onPrimary` pada ikon tab *Quest & Berita* menampilkan sisa klaim artikel hari ini (disembunyikan saat 0), dengan tooltip Indonesia.
