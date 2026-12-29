@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/budget.dart';
 import '../../models/game_state.dart';
-import '../../models/transaction_item.dart';
 import '../../models/user_session.dart';
 import '../../providers/game_rules.dart';
 import '../../providers/game_store.dart';
@@ -15,8 +14,6 @@ import '../../widgets/hp_bar.dart';
 import '../../widgets/responsive_body.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/state_view.dart';
-import '../history/history_screen.dart';
-import '../history/transaction_detail_screen.dart';
 import 'widgets/budget_settings_sheet.dart';
 import 'widgets/cloud_sync_card.dart';
 import 'widgets/equipment_shop_section.dart';
@@ -100,12 +97,6 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  void _openHistoryScreen(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const HistoryScreen()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -116,9 +107,6 @@ class ProfileScreen extends StatelessWidget {
     final error = context.select<GameStore, String?>((s) => s.errorMessage);
     final state = context.select<GameStore, GameState>((s) => s.gameState);
     final budgets = context.select<GameStore, List<Budget>>((s) => s.budgets);
-    final recentTransactions = context.select<GameStore, List<TransactionItem>>(
-      (s) => s.transactions.take(5).toList(),
-    );
     final todaySpent =
         context.select<GameStore, Map<ExpenseCategory, int>>(
           (s) => s.todaySpentByCategory,
@@ -250,137 +238,6 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         const EquipmentShopSection(),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Riwayat Transaksi Terakhir',
-                                style: theme.textTheme.titleMedium,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => _openHistoryScreen(context),
-                              child: const Text('Lihat Semua >'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        SoftCard(
-                          child: recentTransactions.isEmpty
-                              ? Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 8),
-                                  child: Text(
-                                    'Belum ada transaksi yang dicatat. Pergilah ke Arena dan catat tabunganmu!',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                )
-                              : Column(
-                                  children: List.generate(
-                                    recentTransactions.length,
-                                    (index) {
-                                      final tx = recentTransactions[index];
-                                      final isSaving =
-                                          tx.type == TransactionType.saving;
-                                      return Column(
-                                        children: [
-                                          InkWell(
-                                            onTap: () {
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      TransactionDetailScreen(
-                                                    transaction: tx,
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                vertical: 6,
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  CircleAvatar(
-                                                    radius: 18,
-                                                    backgroundColor: isSaving
-                                                        ? scheme
-                                                            .primaryContainer
-                                                        : scheme.errorContainer,
-                                                    child: Icon(
-                                                      isSaving
-                                                          ? Icons.arrow_upward
-                                                          : (tx.category
-                                                                  ?.icon ??
-                                                              Icons
-                                                                  .arrow_downward),
-                                                      size: 16,
-                                                      color: isSaving
-                                                          ? scheme
-                                                              .onPrimaryContainer
-                                                          : scheme
-                                                              .onErrorContainer,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 10),
-                                                  Expanded(
-                                                    child: Column(
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .start,
-                                                      children: [
-                                                        Text(
-                                                          tx.description,
-                                                          style: theme.textTheme
-                                                              .titleSmall,
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                        ),
-                                                        Text(
-                                                          formatDate(tx.date),
-                                                          style: theme.textTheme
-                                                              .bodySmall,
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    '${isSaving ? "+" : "-"}${formatRupiah(tx.amount)}',
-                                                    style: tabularStyle(
-                                                      theme.textTheme.labelLarge
-                                                          ?.copyWith(
-                                                        color: isSaving
-                                                            ? game.heroHpText
-                                                            : game
-                                                                .monsterHpText,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                          if (index <
-                                              recentTransactions.length - 1)
-                                            Divider(
-                                              height: 8,
-                                              color: game.outlineSubtle,
-                                            ),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                ),
-                        ),
                         const SizedBox(height: 16),
                         SoftCard(
                           child: Column(

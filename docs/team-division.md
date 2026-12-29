@@ -113,7 +113,7 @@ Owns the complete transaction history browsing, detail inspection, editing, and 
 Owns the **Profile** tab, daily budget configuration UI, 20:00 WIB local reminder notifications (including Android 13+ permission flow), and cross-device QA.
 
 * **Screens / UI Built:**
-  * **`ProfileScreen` (`app/lib/screens/profile/profile_screen.dart`):** Hero `64px` `HeroAvatar` preview, editable hero name, 3 stat columns (`Koin Emas`, `Bonus ATK`, `Proteksi Tameng`), inline `EquipmentShopSection`, 5 recent transactions + *"Lihat Semua >"* link to `HistoryScreen`, per-category Daily Budget progress bars, Financial Health ratio, Daily Reminder `SwitchListTile`, and `CloudSyncCard`.
+  * **`ProfileScreen` (`app/lib/screens/profile/profile_screen.dart`):** Hero `64px` `HeroAvatar` preview, editable hero name, 3 stat columns (`Koin Emas`, `Bonus ATK`, `Proteksi Tameng`), inline `EquipmentShopSection`, per-category Daily Budget progress bars, Financial Health ratio, Daily Reminder `SwitchListTile`, and `CloudSyncCard`.
   * **`EquipmentShopSection` (`app/lib/screens/profile/widgets/equipment_shop_section.dart`):** Inline equipment shop with `ChoiceChip` slot filters (`Armor`, `Helm & Topi`, `Senjata`) and dynamic pill buttons (`Dipakai`, `Pasang`, `Beli`, `Kurang`).
   * **`BudgetSettingsSheet` (`app/lib/screens/profile/widgets/budget_settings_sheet.dart`):** Scrollable modal bottom sheet (`isScrollControlled: true` + `viewInsets.bottom`) to edit daily limits for all 5 categories with `>= Rp 1.000` validation.
 * **Notification & QA Scope:**
