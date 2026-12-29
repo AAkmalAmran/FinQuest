@@ -86,7 +86,7 @@
 ## 3. History & CRUD
 
 ### FR7 View Transaction History & Detail
-- **Requirement:** The user SHALL browse the latest 100 transactions newest-first (via `"Lihat Semua >"` from `ProfileScreen`) and open a detail view for any item.
+- **Requirement:** The user SHALL browse the latest 100 transactions newest-first (via the **Riwayat** bottom navigation tab or `"Lihat Semua >"` from `ProfileScreen`) and open a detail view for any item.
 - **Acceptance criteria:**
   - `ProfileScreen` displays up to 5 latest transactions with a `"Lihat Semua >"` button to push `HistoryScreen`.
   - `HistoryScreen` uses `ListView.builder` with filter chips (`Semua`, `Tabungan`, `Pengeluaran`), loading, and empty states (*"Belum ada transaksi. Mulai catat di Arena!"*).

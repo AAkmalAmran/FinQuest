@@ -149,6 +149,8 @@ FinQuest/
     ├── pubspec.yaml
     ├── .gitignore                          # Flutter ignores (build/, .dart_tool/, key.properties)
     ├── assets/images/
+    │   ├── logo/
+    │   │   └── logo.png
     │   ├── monster/
     │   │   ├── monster_kopi.png
     │   │   ├── monster_belanja.png
@@ -165,6 +167,7 @@ FinQuest/
     │   │       └── app_theme.dart          # AppColors, AppTheme (light/dark), GameColors
     │   ├── utils/
     │   │   ├── formatters.dart             # formatRupiah, formatDate, dateKey, todayKey
+    │   │   ├── rupiah_input_formatter.dart # Live thousand-separator formatter & parseRupiahDigits()
     │   │   └── validators.dart             # Indonesian form validators
     │   ├── models/
     │   │   ├── equipment_item.dart         # EquipmentSlot, EquipmentItem, EquipmentCatalog
@@ -184,13 +187,22 @@ FinQuest/
     │   │   ├── game_rules.dart             # Pure game math & equipment stat calculations
     │   │   └── game_store.dart             # Single ChangeNotifier store
     │   ├── screens/
-    │   │   ├── main_navigation_screen.dart # App entry (no forced login), 3-tab NavigationBar
+    │   │   ├── splash_screen.dart          # Brief startup logo splash before MainNavigationScreen
+    │   │   ├── main_navigation_screen.dart # App entry (no forced login), 4-tab bar + center '+'
+    │   │   ├── widgets/
+    │   │   │   ├── finquest_bottom_nav_bar.dart
+    │   │   │   └── nav_tab_item.dart
     │   │   ├── arena/
     │   │   │   ├── arena_screen.dart
     │   │   │   └── widgets/
-    │   │   │       ├── hero_status_card.dart
+    │   │   │       ├── arena_header.dart
+    │   │   │       ├── arena_dialogs.dart
     │   │   │       ├── monster_battle_card.dart
-    │   │   │       └── inline_transaction_form.dart
+    │   │   │       ├── monster_stage_visual.dart
+    │   │   │       ├── monster_hp_section.dart
+    │   │   │       ├── inline_transaction_form.dart
+    │   │   │       ├── nominal_input_box.dart
+    │   │   │       └── transaction_form_parts.dart
     │   │   ├── history/                    # Pushed from Profile ("Lihat Semua >")
     │   │   │   ├── history_screen.dart
     │   │   │   ├── transaction_detail_screen.dart

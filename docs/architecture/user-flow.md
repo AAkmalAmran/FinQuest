@@ -137,6 +137,7 @@ This compact text summary can be copied directly into proposals or presentation 
 
 | Screen / UI Component | File Path (`app/lib/`) | Feature |
 | :--- | :--- | :--- |
+| Splash Screen (Logo) | `screens/splash_screen.dart` | Global |
 | Main Navigation (`NavigationBar`) | `screens/main_navigation_screen.dart` | Global |
 | Battle Arena & Input Form | `screens/arena/arena_screen.dart` | F1 |
 | Transaction History List | `screens/history/history_screen.dart` | F3 |

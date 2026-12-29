@@ -10,7 +10,7 @@ This document defines a balanced 5-person task split for the **FinQuest** monore
 | :--- | :--- | :--- | :--- |
 | **Member 1** | **Backend, Database, Sync, Auth UI & Release Lead** | `CloudSyncCard` (and optional `LoginScreen`, `RegisterScreen`) | `feat/server-auth-release` |
 | **Member 2** | **Game Mechanics, External API & Quest UI Lead** | `QuestScreen`, `NewsCard`, `ArticleReaderSheet` | `feat/game-logic-quest` |
-| **Member 3** | **Design System, Navigation Shell & Arena UI Lead** | `MainNavigationScreen` (3-tab), `ArenaScreen`, `HeroStatusCard`, `MonsterBattleCard`, `InlineTransactionForm`, `HeroAvatar`, `HpBar`, `SoftCard`, `ResponsiveBody` | `feat/theme-arena-ui` |
+| **Member 3** | **Design System, Navigation Shell & Arena UI Lead** | `SplashScreen`, `MainNavigationScreen` (4-tab + `+`), `FinQuestBottomNavBar`, `ArenaScreen`, `ArenaHeader`, `MonsterBattleCard`, `InlineTransactionForm`, `HeroAvatar`, `HpBar`, `SoftCard`, `ResponsiveBody` | `feat/theme-arena-ui` |
 | **Member 4** | **History & Full CRUD UI Lead** | `HistoryScreen`, `TransactionDetailScreen`, `TransactionEditScreen` | `feat/history-crud-ui` |
 | **Member 5** | **Profile, Daily Budget UI & Notifications Lead** | `ProfileScreen`, `EquipmentShopSection`, `BudgetSettingsSheet` | `feat/profile-budget-notif` |
 
@@ -80,9 +80,11 @@ Owns visual consistency (`docs/DESIGN.md`), shared UI components, app entry/navi
 * **File Ownership:**
   * `app/lib/main.dart`
   * `app/lib/core/theme/app_theme.dart`
-  * `app/lib/utils/{formatters,validators}.dart`
+  * `app/lib/utils/{formatters,rupiah_input_formatter,validators}.dart`
   * `app/lib/widgets/{hero_avatar,hp_bar,soft_card,responsive_body,state_view}.dart`
+  * `app/lib/screens/splash_screen.dart`
   * `app/lib/screens/main_navigation_screen.dart`
+  * `app/lib/screens/widgets/{finquest_bottom_nav_bar,nav_tab_item}.dart`
   * `app/lib/screens/arena/**`
   * `app/assets/images/**`
 * **FR / NFR Coverage:** UI for `FR1–FR4`, `FR15` (HeroAvatar), `NFR4`, `NFR8`.

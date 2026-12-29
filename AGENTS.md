@@ -76,7 +76,7 @@ app/lib/
   providers/                game_rules.dart (pure formulas), game_store.dart (single ChangeNotifier)
   services/                 database_helper, token_storage, auth_api_service,
                             sync_api_service, news_service, notification_service
-  screens/                  main_navigation_screen, arena/, history/, quest/, profile/
+  screens/                  splash_screen, main_navigation_screen, arena/, history/, quest/, profile/
   widgets/                  hero_avatar.dart, hp_bar.dart, responsive_body.dart, soft_card.dart, state_view.dart
 app/test/                   game_rules_test.dart, game_store_test.dart, news_service_test.dart, quest_ui_test.dart
 server/
@@ -100,7 +100,7 @@ Rules:
 
 ### 2.3 Connectivity Modes, Auth Scope & Team Ownership
 
-- **Offline-First Guest Mode (Default):** Launching the app opens `MainNavigationScreen` on the `Arena` tab immediately without requiring registration or login. Core features (`FR1`–`FR9`, `FR11` buff usage, `FR15` avatar shop) must work 100% offline.
+- **Offline-First Guest Mode (Default):** Launching the app displays a brief logo `SplashScreen` and transitions automatically to `MainNavigationScreen` on the `Arena` tab without requiring registration or login. Core features (`FR1`–`FR9`, `FR11` buff usage, `FR15` avatar shop) must work 100% offline.
 - **Optional Cloud Account (`FR12`–`FR14`):** Login and registration are optional screens pushed from `ProfileScreen`.
 - **Token handling:** Store the JWT Bearer token exclusively in `flutter_secure_storage` (`TokenStorage`). Logging out (`POST /api/v1/auth/logout`) clears the token and returns to Guest Mode while **preserving all local SQLite data**.
 - **Server authorization:** Express controllers derive `user_id` strictly from the verified JWT Bearer token in `auth.middleware.js`—never trust a `user_id` sent in request bodies or query parameters.
@@ -169,13 +169,18 @@ Rules:
 ```text
 app/
   assets/images/
+    logo/logo.png
     monster/monster_{kopi,belanja,sushi}.png
     avatar/{base_body,hair_*,headgear_*,armor_*,weapon_*}.png
   lib/
     core/theme/app_theme.dart       AppColors, AppTheme.light/dark, GameColors
     screens/
-      main_navigation_screen.dart   4-tab M3 NavigationBar + IndexedStack + lifecycle observer
-      arena/                        arena_screen, hero_status, monster_display, attack_form
+      splash_screen.dart            Brief logo splash screen before MainNavigationScreen
+      main_navigation_screen.dart   4-tab M3 bar + center '+' button + IndexedStack + lifecycle observer
+      widgets/                      finquest_bottom_nav_bar, nav_tab_item
+      arena/                        arena_screen, arena_header, arena_dialogs, monster_battle_card,
+                                    monster_stage_visual, monster_hp_section, inline_transaction_form,
+                                    nominal_input_box, transaction_form_parts
       history/                      history_screen, transaction_detail_screen, transaction_edit_screen
       quest/                        quest_screen, news_card, article_reader_sheet
       auth/                         login_screen, register_screen, widgets/

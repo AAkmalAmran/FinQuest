@@ -18,7 +18,7 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 - [x] **Express + MySQL Backend (`server/`):** Auth (`/api/v1/auth/*`) and Cloud Sync (`/api/v1/sync/*`) endpoints + 17/17 passing automated tests (`npm --prefix server test`).
 - [-] **Shared `app/pubspec.yaml` Dependencies & Assets:**
   - Installed: `provider`, `sqflite`, `path`, `http`, `flutter_secure_storage`, `intl`, `google_fonts`, `flutter_local_notifications`, `timezone`, `cached_network_image`.
-  - Declared assets: `assets/images/avatar/` (10 PNGs) and `assets/images/monster/` (3 PNGs).
+  - Declared assets: `assets/images/avatar/` (10 PNGs), `assets/images/logo/` (1 PNG), and `assets/images/monster/` (3 PNGs).
   - Remaining gaps/regressions: `google_fonts` is outside the locked offline dependency list in `docs/PRD.md`, and bundled offline `.ttf` fonts (`Pixelify Sans`, `Plus Jakarta Sans`) are still pending.
 
 ---
@@ -46,7 +46,7 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 - [x] `app/test/auth_sync_ui_test.dart` (all UI tests passing via `flutter test`)
 - [-] `app/android/app/src/main/AndroidManifest.xml` (minimal permissions `INTERNET`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, app label `FinQuest`, `res/xml/network_security_config.xml`, and `ScheduledNotificationBootReceiver` added; `ScheduledNotificationReceiver` and device verification pending)
 - [-] `app/android/app/build.gradle.kts` (`applicationId` and core library desugaring `desugar_jdk_libs:2.1.4` configured; release signing via `key.properties` still pending — currently uses `debug` signing config)
-- [ ] Custom launcher icon (`ic_launcher`) and signed obfuscated release AAB/APK (`--obfuscate --split-debug-info=build/symbols`)
+- [-] Custom launcher icon (`ic_launcher`), Android native launch splash (`launch_background`, `values-v31/styles.xml`) generated from `logo.png` (signed obfuscated release AAB/APK `--obfuscate --split-debug-info=build/symbols` still pending)
 
 ### Member 2 — Game Mechanics, External API (NewsAPI) & Quest UI (`feat/game-logic-quest`)
 
@@ -65,9 +65,10 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 - [-] `app/lib/core/theme/app_theme.dart` (`AppColors`, `AppTheme.light`, `AppTheme.dark`, `GameColors` implemented; deviates from `docs/DESIGN.md` Parchment/Forest pixel theme by using Royal Purple + `google_fonts` `Plus Jakarta Sans` without offline `Pixelify Sans` — code/docs alignment pending)
 - [-] `app/lib/core/utils/{formatters,validators}.dart` (implemented at `app/lib/utils/{formatters,validators}.dart` with `formatRupiah`, `formatDate`, `formatShortDate`, `dateKey`, `todayKey`, `tabularStyle`, and Indonesian `Validators`; path differs from spec and `flutter test` pending)
 - [-] `app/lib/widgets/{hero_avatar,hp_bar,responsive_body}.dart` (all 3 implemented plus `soft_card.dart` and `state_view.dart`; `HeroAvatar` uses `FilterQuality.medium` and 3 slots without `hair`; pending green `flutter test`)
-- [-] `app/lib/main.dart` (`initializeDateFormatting('id_ID')`, `NotificationService.init()`, `ChangeNotifierProvider<GameStore>`, and `AppTheme.light`/`dark` wired to real `TokenStorage`/`AuthApiService`/`SyncApiService`)
-- [-] `app/lib/screens/main_navigation_screen.dart` (`NavigationBar`, `IndexedStack`, and `WidgetsBindingObserver` daily rollover wired; uses 3 tabs with History pushed from Profile instead of 4-tab layout in `docs/PRD.md`/`user-flow.md`)
-- [-] `app/lib/screens/arena/arena_screen.dart` & `widgets/{hero_status_card,monster_battle_card,inline_transaction_form}.dart` (full Arena UI, Hero status, Monster battle card with switch/restart/shake animation, inline Saving/Expense form with live overage preview, Victory & Level-Down dialogs implemented; pending green `flutter analyze`/`flutter test` & file-size check)
+- [-] `app/lib/main.dart` (`initializeDateFormatting('id_ID')`, `NotificationService.init()`, `ChangeNotifierProvider<GameStore>`, `AppTheme.light`/`dark` wired to real `TokenStorage`/`AuthApiService`/`SyncApiService`, and `home: SplashScreen()` leading into `MainNavigationScreen`)
+- [x] `app/lib/screens/splash_screen.dart` (brief logo splash screen displaying `assets/images/logo/logo.png` while awaiting `GameStore.init()`, wired in `main.dart`; verified via `flutter analyze` and `app/test/splash_screen_test.dart`)
+- [x] `app/lib/screens/main_navigation_screen.dart` & `app/lib/screens/widgets/{finquest_bottom_nav_bar,nav_tab_item}.dart` (4-tab `IndexedStack`: `Arena`, `Riwayat`, `Quest`, `Profil` + centered Royal Purple `+` quick-focus button and `WidgetsBindingObserver` daily rollover; verified via `flutter analyze` and `app/test/arena_nav_ui_test.dart`)
+- [x] `app/lib/screens/arena/arena_screen.dart` & `widgets/{arena_header,arena_dialogs,monster_battle_card,monster_stage_visual,monster_hp_section,inline_transaction_form,nominal_input_box,transaction_form_parts}.dart` (redesigned Royal Purple Arena with greeting header + `HeroAvatar`/`Gold`, unified Monster battle card with radial glow & shake, segmented `Tabungan`/`Pengeluaran` form with `RupiahInputFormatter`, all files `<= 150` lines and `0` hardcoded colors; verified via `flutter analyze` and `app/test/arena_nav_ui_test.dart`)
 - [-] `app/assets/images/monster/monster_{kopi,belanja,sushi}.png`, `app/assets/images/avatar/*.png`, and bundled offline fonts (3 monster PNGs and 10 avatar PNGs added; `monster_sushi.png` used instead of `monster_ongkir.png`, and bundled offline `.ttf` fonts are still missing)
 
 ### Member 4 — History & Full CRUD UI (`feat/history-crud-ui`)
@@ -90,13 +91,13 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 
 | FR | Feature | Status | Completed Layer(s) | Remaining Gap(s) |
 | :--- | :--- | :--- | :--- | :--- |
-| `FR1` | Offline-first startup & Arena entry | `PARTIAL` | `DatabaseHelper`, `providers/game_store.dart`, `main.dart`, `MainNavigationScreen`, `ArenaScreen`, `game_store_test.dart` | Align 3-tab vs 4-tab spec |
+| `FR1` | Offline-first startup & Arena entry | `DONE` | `DatabaseHelper`, `providers/game_store.dart`, `main.dart`, `SplashScreen`, 4-tab `MainNavigationScreen`, redesigned `ArenaScreen`, `game_store_test.dart`, `arena_nav_ui_test.dart` | None |
 | `FR2` | Log saving, attack monster, heal & victory | `DONE` | `GameRules`, `DatabaseHelper`, `providers/game_store.dart`, `ArenaScreen`, `InlineTransactionForm`, Victory dialog, `game_store_test.dart` | None (`'sushi'` aligned across client, server & docs) |
 | `FR3` | Log expense & new-overage penalty | `DONE` | `GameRules.newOverage`, `DatabaseHelper`, `providers/game_store.dart`, `InlineTransactionForm` preview, Level-Down dialog, `game_store_test.dart` | None |
 | `FR4` | Daily rollover (+25 HP/day) | `DONE` | `GameRules.calculateDailyRegen`, `DatabaseHelper`, `providers/game_store.dart`, `WidgetsBindingObserver`, `game_rules_test.dart`, `game_store_test.dart` | None |
 | `FR5` | Daily budget limits & Financial Health ratio | `PARTIAL` | `GameRules`, `DatabaseHelper`, `providers/game_store.dart`, `ProfileScreen`, `BudgetSettingsSheet` | Split `ProfileScreen` (`624` lines > `~150` target) |
 | `FR6` | Daily 20:00 WIB reminder notification | `PARTIAL` | `NotificationService`, `providers/game_store.dart`, `ProfileScreen` toggle & rationale dialog, `AndroidManifest.xml` boot receiver, desugaring | Add `ScheduledNotificationReceiver` if required and verify Android 13+ permission denial fallback on device |
-| `FR7` | Transaction history & detail view | `PARTIAL` | `DatabaseHelper.loadRecentTransactions()`, `HistoryScreen`, `TransactionDetailScreen`, `ProfileScreen` shortcut | Align navigation (Profile push vs bottom tab) |
+| `FR7` | Transaction history & detail view | `DONE` | `DatabaseHelper.loadRecentTransactions()`, `HistoryScreen`, `TransactionDetailScreen`, **Riwayat** bottom tab, `ProfileScreen` shortcut | None |
 | `FR8` | Edit transaction (non-retroactive) | `DONE` | `DatabaseHelper.updateTransaction()`, `providers/game_store.dart`, `TransactionEditScreen`, `game_store_test.dart` | None |
 | `FR9` | Delete transaction with confirmation & undo | `DONE` | `DatabaseHelper.deleteTransaction()`, `restoreTransaction()`, `providers/game_store.dart`, `TransactionDetailScreen`, `HistoryScreen` Undo SnackBar, `game_store_test.dart` | None |
 | `FR10` | Fetch & read financial news (NewsAPI) | `DONE` | `ApiEndpoints`, `NewsArticle`, `NewsService`, `QuestScreen`, `QuestNewsList`, `NewsCard`, `NewsNoticeBanner`, `news_service_test.dart`, `quest_ui_test.dart` | None |

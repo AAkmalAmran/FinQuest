@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../providers/game_rules.dart';
 import '../providers/game_store.dart';
 import 'arena/arena_screen.dart';
+import 'history/history_screen.dart';
 import 'profile/profile_screen.dart';
 import 'quest/quest_screen.dart';
+import 'widgets/finquest_bottom_nav_bar.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -16,12 +19,7 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen>
     with WidgetsBindingObserver {
   int _currentIndex = 0;
-
-  static const List<Widget> _screens = [
-    ArenaScreen(),
-    QuestScreen(),
-    ProfileScreen(),
-  ];
+  int _focusRequestTick = 0;
 
   @override
   void initState() {
@@ -42,35 +40,39 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
   }
 
+  void _onSelectTab(int index) {
+    if (_currentIndex == index) return;
+    setState(() => _currentIndex = index);
+  }
+
+  void _onQuickAdd() {
+    setState(() {
+      _currentIndex = 0;
+      _focusRequestTick++;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final hasPendingQuest = context.select<GameStore, bool>(
+      (s) => s.claimsTodayCount < GameRules.maxQuestClaimsPerDay,
+    );
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          setState(() => _currentIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield),
-            label: 'Arena',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_stories_outlined),
-            selectedIcon: Icon(Icons.auto_stories),
-            label: 'Quest & Berita',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'Toko & Profil',
-          ),
+        children: [
+          ArenaScreen(focusRequestTick: _focusRequestTick),
+          const HistoryScreen(),
+          const QuestScreen(),
+          const ProfileScreen(),
         ],
+      ),
+      bottomNavigationBar: FinQuestBottomNavBar(
+        selectedIndex: _currentIndex,
+        hasPendingQuest: hasPendingQuest,
+        onSelectTab: _onSelectTab,
+        onQuickAdd: _onQuickAdd,
       ),
     );
   }

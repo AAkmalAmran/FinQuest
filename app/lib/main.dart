@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
 import 'providers/game_store.dart';
-import 'screens/main_navigation_screen.dart';
+import 'screens/splash_screen.dart';
 import 'services/auth_api_service.dart';
 import 'services/database_helper.dart';
 import 'services/notification_service.dart';
@@ -59,7 +59,7 @@ class FinQuestApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: ThemeMode.system,
-        home: const MainNavigationScreen(),
+        home: const SplashScreen(),
       ),
     );
   }
