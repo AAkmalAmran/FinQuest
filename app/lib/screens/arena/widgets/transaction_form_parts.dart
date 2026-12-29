@@ -17,48 +17,61 @@ class TransactionModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final game = Theme.of(context).extension<GameColors>()!;
+    final dur = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220);
+
     return Container(
+      height: 52,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: game.surfaceInput, borderRadius: BorderRadius.circular(999)),
-      child: Row(
+      child: Stack(
         children: [
-          _buildSegment(context, 'Tabungan', Icons.shield_outlined, isSaving, () => onChanged(true)),
-          _buildSegment(context, 'Pengeluaran', Icons.account_balance_wallet_outlined, !isSaving, () => onChanged(false)),
+          AnimatedAlign(
+            alignment: isSaving ? Alignment.centerLeft : Alignment.centerRight,
+            duration: dur,
+            curve: Curves.easeOutCubic,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(999)),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              _buildSegment(context, 'Tabungan', Icons.shield_outlined, isSaving, dur, () => onChanged(true)),
+              _buildSegment(context, 'Pengeluaran', Icons.account_balance_wallet_outlined, !isSaving, dur, () => onChanged(false)),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildSegment(
-    BuildContext context,
-    String label,
-    IconData icon,
-    bool active,
-    VoidCallback onTap,
-  ) {
+  Widget _buildSegment(BuildContext context, String label, IconData icon, bool active, Duration dur, VoidCallback onTap) {
     final scheme = Theme.of(context).colorScheme;
-    final fg = active ? scheme.onPrimary : scheme.onSurfaceVariant;
     return Expanded(
       child: Material(
-        color: active ? scheme.primary : null,
-        type: active ? MaterialType.canvas : MaterialType.transparency,
-        borderRadius: BorderRadius.circular(999),
+        type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(999),
           child: Container(
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 16, color: fg),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: fg)),
-                ),
-              ],
+            child: TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: active ? scheme.onPrimary : scheme.onSurfaceVariant),
+              duration: dur,
+              builder: (context, fg, _) => Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 16, color: fg),
+                  const SizedBox(width: 4),
+                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: fg))),
+                ],
+              ),
             ),
           ),
         ),
@@ -84,15 +97,9 @@ class TransactionPreviewBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final game = theme.extension<GameColors>()!;
-    final bg = isSaving
-        ? game.buffBadgeFill
-        : (hpLost > 0 ? scheme.errorContainer : game.surfaceInput);
-    final fg = isSaving
-        ? game.buffBadgeText
-        : (hpLost > 0 ? scheme.onErrorContainer : scheme.onSurfaceVariant);
-    final icon = isSaving
-        ? Icons.auto_awesome
-        : (hpLost > 0 ? Icons.warning_amber_rounded : Icons.account_balance_wallet_outlined);
+    final bg = isSaving ? game.buffBadgeFill : (hpLost > 0 ? scheme.errorContainer : game.surfaceInput);
+    final fg = isSaving ? game.buffBadgeText : (hpLost > 0 ? scheme.onErrorContainer : scheme.onSurfaceVariant);
+    final icon = isSaving ? Icons.auto_awesome : (hpLost > 0 ? Icons.warning_amber_rounded : Icons.account_balance_wallet_outlined);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -102,10 +109,7 @@ class TransactionPreviewBanner extends StatelessWidget {
           Icon(icon, size: 18, color: fg),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              text,
-              style: tabularStyle(theme.textTheme.bodySmall?.copyWith(color: fg, fontWeight: FontWeight.w600)),
-            ),
+            child: Text(text, style: tabularStyle(theme.textTheme.bodySmall?.copyWith(color: fg, fontWeight: FontWeight.w600))),
           ),
         ],
       ),
