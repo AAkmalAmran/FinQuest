@@ -46,6 +46,17 @@ Future<GameStore> _createStore() async {
   return store;
 }
 
+Widget _wrap(GameStore store, Widget home, {ThemeData? theme, Key? key}) {
+  return ChangeNotifierProvider<GameStore>.value(
+    value: store,
+    child: MaterialApp(
+      key: key,
+      theme: theme ?? AppTheme.light,
+      home: home,
+    ),
+  );
+}
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('id_ID');
@@ -63,13 +74,11 @@ void main() {
 
       for (final theme in [AppTheme.light, AppTheme.dark]) {
         await tester.pumpWidget(
-          ChangeNotifierProvider<GameStore>.value(
-            value: store,
-            child: MaterialApp(
-              key: ValueKey<String>('history-${theme.brightness.name}'),
-              theme: theme,
-              home: const HistoryScreen(),
-            ),
+          _wrap(
+            store,
+            const HistoryScreen(),
+            theme: theme,
+            key: ValueKey<String>('history-${theme.brightness.name}'),
           ),
         );
         await tester.pumpAndSettle();
@@ -82,13 +91,11 @@ void main() {
         expect(find.byType(HeroAvatar), findsOneWidget);
 
         await tester.pumpWidget(
-          ChangeNotifierProvider<GameStore>.value(
-            value: store,
-            child: MaterialApp(
-              key: ValueKey<String>('quest-${theme.brightness.name}'),
-              theme: theme,
-              home: QuestScreen(newsService: _FakeNewsService()),
-            ),
+          _wrap(
+            store,
+            QuestScreen(newsService: _FakeNewsService()),
+            theme: theme,
+            key: ValueKey<String>('quest-${theme.brightness.name}'),
           ),
         );
         await tester.pumpAndSettle();
@@ -100,6 +107,76 @@ void main() {
         expect(find.text('${store.gameState.gold}'), findsOneWidget);
         expect(find.byType(HeroAvatar), findsOneWidget);
         expect(find.byTooltip('Muat Ulang Berita'), findsOneWidget);
+      }
+    },
+  );
+
+  testWidgets(
+    'HeroAvatar opens origin-aware menu with Toko, Atur Batas, and Pengaturan on 360x640 Light & Dark',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final store = await _createStore();
+
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        await tester.pumpWidget(
+          _wrap(
+            store,
+            const HistoryScreen(),
+            theme: theme,
+            key: ValueKey<String>('menu-${theme.brightness.name}'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Menu Pahlawan'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Toko'), findsOneWidget);
+        expect(find.text('Atur Batas'), findsOneWidget);
+        expect(find.text('Pengaturan'), findsOneWidget);
+
+        final hasTopRightOrigin = tester.widgetList<Transform>(find.byType(Transform)).any((t) {
+          final align = t.alignment;
+          return align is Alignment && align.x > 0 && align.y == -1.0;
+        });
+        expect(hasTopRightOrigin, isTrue);
+
+        // 1. Toko -> AvatarShopSheet
+        await tester.tap(find.text('Toko'));
+        await tester.pumpAndSettle();
+        expect(find.text('Toko Perlengkapan'), findsOneWidget);
+        expect(find.text('Toko & Ganti Equipment'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'AvatarShopSheet overflow');
+        await tester.tap(find.byTooltip('Tutup'));
+        await tester.pumpAndSettle();
+
+        // 2. Atur Batas -> BudgetSettingsSheet
+        await tester.tap(find.byTooltip('Menu Pahlawan'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Atur Batas'));
+        await tester.pumpAndSettle();
+        expect(find.text('Atur Batas Anggaran Harian'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'BudgetSettingsSheet overflow');
+        await tester.tap(find.byTooltip('Tutup'));
+        await tester.pumpAndSettle();
+
+        // 3. Pengaturan -> SettingsScreen placeholder & back
+        await tester.tap(find.byTooltip('Menu Pahlawan'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Pengaturan'));
+        await tester.pumpAndSettle();
+        expect(find.text('Pengaturan'), findsOneWidget);
+        expect(find.text('Halaman pengaturan akan segera hadir.'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'SettingsScreen overflow');
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('Riwayat Transaksi'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       }
     },
   );

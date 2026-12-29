@@ -190,16 +190,27 @@ class _EquipmentShopSectionState extends State<EquipmentShopSection> {
                           spacing: 6,
                           runSpacing: 4,
                           children: [
-                            StatPillBadge(
-                              label: item.statSummary,
-                              backgroundColor: item.bonusAtk > 0
-                                  ? game.buffBadgeFill
-                                  : game.xpBadgeFill,
-                              foregroundColor: item.bonusAtk > 0
-                                  ? game.buffBadgeText
-                                  : game.xpBadgeText,
-                              compact: true,
-                            ),
+                            if (item.bonusAtk > 0)
+                              StatPillBadge(
+                                label: '+${item.bonusAtk} ATK',
+                                backgroundColor: game.buffBadgeFill,
+                                foregroundColor: game.buffBadgeText,
+                                compact: true,
+                              ),
+                            if (item.shieldPercent > 0)
+                              StatPillBadge(
+                                label: '+${item.shieldPercent}% Tameng',
+                                backgroundColor: game.xpBadgeFill,
+                                foregroundColor: game.xpBadgeText,
+                                compact: true,
+                              ),
+                            if (item.bonusAtk == 0 && item.shieldPercent == 0)
+                              StatPillBadge(
+                                label: 'Kosmetik',
+                                backgroundColor: game.xpBadgeFill,
+                                foregroundColor: game.xpBadgeText,
+                                compact: true,
+                              ),
                             if (!isOwned)
                               StatPillBadge(
                                 label: '${item.price} Gold',
