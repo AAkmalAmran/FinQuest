@@ -17,6 +17,8 @@ class AppColors {
   static const scaffoldDark = Color(0xFF121117);
   static const surfaceCardDark = Color(0xFF1E1C26);
   static const surfaceInputDark = Color(0xFF2A2735);
+  static const textSecondaryDark = Color(0xFFB3AEC2);
+  static const outlineDark = Color(0xFF3A3649);
 }
 
 class AppTheme {
@@ -56,10 +58,10 @@ class AppTheme {
       onPrimaryContainer: AppColors.lavenderContainer,
       surface: AppColors.surfaceCardDark,
       onSurface: Colors.white,
-      onSurfaceVariant: const Color(0xFFB3AEC2),
+      onSurfaceVariant: AppColors.textSecondaryDark,
       surfaceContainerHighest: AppColors.surfaceInputDark,
-      outline: const Color(0xFF3A3649),
-      outlineVariant: const Color(0xFF3A3649),
+      outline: AppColors.outlineDark,
+      outlineVariant: AppColors.outlineDark,
     );
     return _build(
       scheme,
@@ -326,6 +328,10 @@ class GameColors extends ThemeExtension<GameColors> {
     required this.onMonsterStage,
     required this.buttonDisabledFill,
     required this.buttonDisabledText,
+    required this.savingActionFill,
+    required this.onSavingAction,
+    required this.damageBadgeFill,
+    required this.onDamageBadge,
   });
 
   const GameColors.light()
@@ -339,20 +345,24 @@ class GameColors extends ThemeExtension<GameColors> {
         monsterHpFill = const Color(0xFFE53935),
         monsterHpText = const Color(0xFFD32F2F),
         goldBadgeFill = const Color(0xFFFFF3D1),
-        goldBadgeText = const Color(0xFFD98200),
+        goldBadgeText = const Color(0xFF9A5B00),
         xpBadgeFill = const Color(0xFFE3F2FD),
         xpBadgeText = const Color(0xFF1565C0),
         buffBadgeFill = const Color(0xFFFFF4CC),
-        buffBadgeText = const Color(0xFFC77700),
+        buffBadgeText = const Color(0xFFA15C00),
         monsterStageBg = const Color(0xFF141318),
         onMonsterStage = Colors.white,
         buttonDisabledFill = const Color(0xFFE0DCE6),
-        buttonDisabledText = const Color(0xFF8E8A99);
+        buttonDisabledText = const Color(0xFF8E8A99),
+        savingActionFill = const Color(0xFF2E7D32),
+        onSavingAction = Colors.white,
+        damageBadgeFill = const Color(0xFFC62828),
+        onDamageBadge = Colors.white;
 
   const GameColors.dark()
       : surfaceCard = AppColors.surfaceCardDark,
         surfaceInput = AppColors.surfaceInputDark,
-        outlineSubtle = const Color(0xFF3A3649),
+        outlineSubtle = AppColors.outlineDark,
         progressTrack = const Color(0xFF322E40),
         cardShadow = const Color(0x40000000),
         heroHpFill = const Color(0xFF66BB6A),
@@ -368,7 +378,11 @@ class GameColors extends ThemeExtension<GameColors> {
         monsterStageBg = const Color(0xFF141318),
         onMonsterStage = Colors.white,
         buttonDisabledFill = const Color(0xFF2D2A38),
-        buttonDisabledText = const Color(0xFF8E8A99);
+        buttonDisabledText = const Color(0xFF8E8A99),
+        savingActionFill = const Color(0xFF66BB6A),
+        onSavingAction = AppColors.scaffoldDark,
+        damageBadgeFill = const Color(0xFFFF8A80),
+        onDamageBadge = AppColors.scaffoldDark;
 
   final Color surfaceCard;
   final Color surfaceInput;
@@ -389,6 +403,14 @@ class GameColors extends ThemeExtension<GameColors> {
   final Color onMonsterStage;
   final Color buttonDisabledFill;
   final Color buttonDisabledText;
+
+  /// Fill for the "Catat Tabungan" action (>= 4.5:1 with [onSavingAction]).
+  final Color savingActionFill;
+  final Color onSavingAction;
+
+  /// Fill for hero damage feedback pills (>= 4.5:1 with [onDamageBadge]).
+  final Color damageBadgeFill;
+  final Color onDamageBadge;
 
   @override
   GameColors copyWith({
@@ -411,6 +433,10 @@ class GameColors extends ThemeExtension<GameColors> {
     Color? onMonsterStage,
     Color? buttonDisabledFill,
     Color? buttonDisabledText,
+    Color? savingActionFill,
+    Color? onSavingAction,
+    Color? damageBadgeFill,
+    Color? onDamageBadge,
   }) {
     return GameColors(
       surfaceCard: surfaceCard ?? this.surfaceCard,
@@ -432,6 +458,10 @@ class GameColors extends ThemeExtension<GameColors> {
       onMonsterStage: onMonsterStage ?? this.onMonsterStage,
       buttonDisabledFill: buttonDisabledFill ?? this.buttonDisabledFill,
       buttonDisabledText: buttonDisabledText ?? this.buttonDisabledText,
+      savingActionFill: savingActionFill ?? this.savingActionFill,
+      onSavingAction: onSavingAction ?? this.onSavingAction,
+      damageBadgeFill: damageBadgeFill ?? this.damageBadgeFill,
+      onDamageBadge: onDamageBadge ?? this.onDamageBadge,
     );
   }
 
@@ -460,6 +490,11 @@ class GameColors extends ThemeExtension<GameColors> {
           Color.lerp(buttonDisabledFill, other.buttonDisabledFill, t)!,
       buttonDisabledText:
           Color.lerp(buttonDisabledText, other.buttonDisabledText, t)!,
+      savingActionFill:
+          Color.lerp(savingActionFill, other.savingActionFill, t)!,
+      onSavingAction: Color.lerp(onSavingAction, other.onSavingAction, t)!,
+      damageBadgeFill: Color.lerp(damageBadgeFill, other.damageBadgeFill, t)!,
+      onDamageBadge: Color.lerp(onDamageBadge, other.onDamageBadge, t)!,
     );
   }
 }
