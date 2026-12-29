@@ -11,17 +11,42 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
 
-  static const int _dailyReminderId = 2000;
+  static const int dailyReminderId = 2000;
+  static const int dailyReminderHour = 20;
+  static const int dailyReminderMinute = 0;
+  static const String timezoneName = 'Asia/Jakarta';
+  static const String dailyReminderTitle = 'Saatnya Catat Keuangan!';
+  static const String dailyReminderBody =
+      'Yuk catat tabungan atau pengeluaranmu hari ini dan serang Monster Boros.';
   static const String _channelId = 'finquest_daily_reminder';
   static const String _channelName = 'Pengingat Harian FinQuest';
   static const String _channelDescription =
-      'Pengingat harian pukul 20:00 WIB untuk mencatat tabungan dan pengeluaran.';
+      'Pengingat harian sekitar pukul 20:00 WIB untuk mencatat tabungan dan pengeluaran.';
+
+  /// Computes the next 20:00 WIB (`Asia/Jakarta`) timestamp after [now].
+  @visibleForTesting
+  static tz.TZDateTime nextEightPmWib({tz.TZDateTime? now}) {
+    final wib = tz.getLocation(timezoneName);
+    final reference = now == null ? tz.TZDateTime.now(wib) : tz.TZDateTime.from(now, wib);
+    var scheduled = tz.TZDateTime(
+      wib,
+      reference.year,
+      reference.month,
+      reference.day,
+      dailyReminderHour,
+      dailyReminderMinute,
+    );
+    if (!scheduled.isAfter(reference)) {
+      scheduled = scheduled.add(const Duration(days: 1));
+    }
+    return scheduled;
+  }
 
   Future<void> init() async {
     if (_initialized) return;
     try {
       tz.initializeTimeZones();
-      tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
+      tz.setLocalLocation(tz.getLocation(timezoneName));
 
       const androidSettings =
           AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -42,6 +67,8 @@ class NotificationService {
     }
   }
 
+  /// Requests permission (Android 13+ / iOS) and schedules a repeating daily
+  /// reminder at approximately 20:00 WIB using inexact scheduling.
   Future<bool> enableDailyReminder() async {
     await init();
     if (!_initialized) return false;
@@ -69,7 +96,11 @@ class NotificationService {
         }
       }
 
-      final scheduledTime = _nextEightPmWib();
+      // Cancel any existing schedule with the same ID first to guarantee
+      // idempotency across Android OEM implementations.
+      await _plugin.cancel(id: dailyReminderId);
+
+      final scheduledTime = nextEightPmWib();
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
@@ -82,10 +113,9 @@ class NotificationService {
       );
 
       await _plugin.zonedSchedule(
-        id: _dailyReminderId,
-        title: 'Saatnya Catat Keuangan!',
-        body:
-            'Yuk catat tabungan atau pengeluaranmu hari ini dan serang Monster Boros.',
+        id: dailyReminderId,
+        title: dailyReminderTitle,
+        body: dailyReminderBody,
         scheduledDate: scheduledTime,
         notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -99,21 +129,12 @@ class NotificationService {
   }
 
   Future<void> cancelDailyReminder() async {
+    await init();
     if (!_initialized) return;
     try {
-      await _plugin.cancel(id: _dailyReminderId);
+      await _plugin.cancel(id: dailyReminderId);
     } catch (e) {
       debugPrint('Failed to cancel daily reminder: $e');
     }
-  }
-
-  tz.TZDateTime _nextEightPmWib() {
-    final wib = tz.getLocation('Asia/Jakarta');
-    final now = tz.TZDateTime.now(wib);
-    var scheduled = tz.TZDateTime(wib, now.year, now.month, now.day, 20, 0);
-    if (!scheduled.isAfter(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-    return scheduled;
   }
 }
