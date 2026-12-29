@@ -200,12 +200,20 @@ FinQuest/
     │   │   │   └── widgets/
     │   │   │       ├── news_card.dart
     │   │   │       └── article_reader_sheet.dart
+    │   │   ├── auth/                       # Standalone optional auth pages
+    │   │   │   ├── login_screen.dart
+    │   │   │   ├── register_screen.dart
+    │   │   │   └── widgets/
+    │   │   │       ├── auth_form_helpers.dart
+    │   │   │       └── auth_page_scaffold.dart
     │   │   └── profile/
     │   │       ├── profile_screen.dart
     │   │       └── widgets/
     │   │           ├── equipment_shop_section.dart
     │   │           ├── budget_settings_sheet.dart
-    │   │           └── cloud_sync_card.dart
+    │   │           ├── cloud_sync_card.dart
+    │   │           ├── cloud_sync_guest_section.dart
+    │   │           └── cloud_sync_connected_section.dart
     │   └── widgets/
     │       ├── hero_avatar.dart            # Circular layered Stack with errorBuilder fallback
     │       ├── hp_bar.dart

@@ -144,4 +144,4 @@ This compact text summary can be copied directly into proposals or presentation 
 | Edit Transaction | `screens/history/transaction_edit_screen.dart` | F3 |
 | Daily Quest & Reader Sheet | `screens/quest/quest_screen.dart` | F4 |
 | Profile, Budgets & Cloud Sync | `screens/profile/profile_screen.dart` | F2, F5 |
-| Login & Register (Optional) | `screens/profile/login_screen.dart`, `register_screen.dart` | F5 |
+| Login & Register (Optional) | `screens/auth/login_screen.dart`, `screens/auth/register_screen.dart` | F5 |

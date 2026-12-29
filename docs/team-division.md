@@ -22,9 +22,9 @@ This document defines a balanced 5-person task split for the **FinQuest** monore
 Owns the Express.js + MySQL server, local SQLite persistence, secure authentication, cloud backup/restore, the optional Auth UI screens, and final release packaging.
 
 * **Screens / UI Built:**
-  * **`LoginScreen` (`app/lib/screens/profile/login_screen.dart`):** Email & password form with inline validation, visibility toggle, loading spinner, and link to Register.
-  * **`RegisterScreen` (`app/lib/screens/profile/register_screen.dart`):** Hero Name, Email, Password, and Confirm Password form.
-  * **`CloudSyncCard` (`app/lib/screens/profile/widgets/cloud_sync_card.dart`):** Embedded card in Profile showing guest *"Masuk / Daftar"* CTA or authenticated account info with **"Cadangkan ke Server"**, **"Pulihkan dari Server"** (with overwrite confirmation dialog), and **"Keluar"** buttons.
+  * **`LoginScreen` (`app/lib/screens/auth/login_screen.dart`):** Standalone email & password page with inline validation, visibility toggle, loading spinner, and link to Register (`pushReplacement`).
+  * **`RegisterScreen` (`app/lib/screens/auth/register_screen.dart`):** Standalone Hero Name, Email, Password, and Confirm Password page with link to Login (`pushReplacement`).
+  * **`CloudSyncCard` (`app/lib/screens/profile/widgets/cloud_sync_card.dart`):** Embedded card in Profile showing guest *"Masuk"* and *"Daftar Akun"* CTAs or authenticated account info with **"Cadangkan ke Server"**, **"Pulihkan dari Server"** (with overwrite confirmation dialog), and **"Keluar"** buttons.
 * **Backend, Data & Release Scope:**
   * Build the **Express.js + MySQL** REST API (`server/`) per `docs/architecture/api-contracts.md` (`register`, `login`, `me`, `logout`, `sync/backup`, `sync/restore`) using `bcryptjs` and JWT Bearer tokens.
   * Write `server/database/schema.sql` (`users` and `user_backups` tables).
@@ -34,7 +34,8 @@ Owns the Express.js + MySQL server, local SQLite persistence, secure authenticat
 * **File Ownership:**
   * `server/**`
   * `app/lib/services/{database_helper,sync_service}.dart`
-  * `app/lib/screens/profile/widgets/cloud_sync_card.dart`
+  * `app/lib/screens/auth/**`
+  * `app/lib/screens/profile/widgets/{cloud_sync_card,cloud_sync_guest_section,cloud_sync_connected_section}.dart`
   * `app/android/**` (signing, Gradle, manifest)
   * `README.md`
 * **FR / NFR Coverage:** `FR12`, `FR13`, `FR14`, `NFR3`, `NFR9`, plus offline persistence for `FR1–FR9`, `FR15`.

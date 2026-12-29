@@ -1,6 +1,7 @@
+import 'package:finquest/core/theme/app_theme.dart';
 import 'package:finquest/models/user_session.dart';
-import 'package:finquest/screens/profile/login_screen.dart';
-import 'package:finquest/screens/profile/register_screen.dart';
+import 'package:finquest/screens/auth/login_screen.dart';
+import 'package:finquest/screens/auth/register_screen.dart';
 import 'package:finquest/screens/profile/widgets/cloud_sync_card.dart';
 import 'package:finquest/services/auth_api_service.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   Widget wrapScreen(Widget child, {ThemeData? theme}) {
     return MaterialApp(
-      theme: theme ?? ThemeData.light(useMaterial3: true),
+      theme: theme ?? AppTheme.light,
       home: child,
     );
   }
@@ -120,7 +121,20 @@ void main() {
             onLogin: (_, _) async {},
             onRegister: (_, _, _) async {},
           ),
-          theme: ThemeData.dark(useMaterial3: true),
+          theme: AppTheme.light,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Masuk Akun'), findsOneWidget);
+
+      await tester.pumpWidget(
+        wrapScreen(
+          LoginScreen(
+            onLogin: (_, _) async {},
+            onRegister: (_, _, _) async {},
+          ),
+          theme: AppTheme.dark,
         ),
       );
       await tester.pumpAndSettle();
@@ -174,6 +188,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(1), 'salah');
       await tester.enterText(find.byType(TextFormField).at(2), '123');
       await tester.enterText(find.byType(TextFormField).at(3), '456');
+      await tester.ensureVisible(find.text('Daftar'));
       await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
 
@@ -195,6 +210,7 @@ void main() {
       );
       await tester.enterText(find.byType(TextFormField).at(2), 'password123');
       await tester.enterText(find.byType(TextFormField).at(3), 'password123');
+      await tester.ensureVisible(find.text('Daftar'));
       await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
 
@@ -232,6 +248,7 @@ void main() {
       await tester.tap(find.text('Root Profil'));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Belum punya akun? Daftar sekarang'));
       await tester.tap(find.text('Belum punya akun? Daftar sekarang'));
       await tester.pumpAndSettle();
       expect(find.text('Daftar Akun'), findsOneWidget);
@@ -240,15 +257,93 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(1), 'siti@test.com');
       await tester.enterText(find.byType(TextFormField).at(2), 'password123');
       await tester.enterText(find.byType(TextFormField).at(3), 'password123');
+      await tester.ensureVisible(find.text('Daftar'));
       await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
 
       expect(find.text('Root Profil'), findsOneWidget);
     });
+
+    testWidgets('RegisterScreen -> LoginScreen flow pops back on login', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapScreen(
+          Scaffold(
+            body: Builder(
+              builder: (BuildContext context) => ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push<bool>(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => RegisterScreen(
+                        onRegister: (_, _, _) async {},
+                        onLogin: (_, _) async {},
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Root Profil'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Root Profil'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Sudah punya akun? Masuk'));
+      await tester.tap(find.text('Sudah punya akun? Masuk'));
+      await tester.pumpAndSettle();
+      expect(find.text('Masuk Akun'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'siti@test.com');
+      await tester.enterText(find.byType(TextFormField).at(1), 'password123');
+      await tester.ensureVisible(find.text('Masuk'));
+      await tester.tap(find.text('Masuk'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Root Profil'), findsOneWidget);
+    });
+
+    testWidgets('renders without overflow on 360x640 Light and Dark themes', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        wrapScreen(
+          RegisterScreen(
+            onRegister: (_, _, _) async {},
+            onLogin: (_, _) async {},
+          ),
+          theme: AppTheme.light,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Daftar Akun'), findsOneWidget);
+
+      await tester.pumpWidget(
+        wrapScreen(
+          RegisterScreen(
+            onRegister: (_, _, _) async {},
+            onLogin: (_, _) async {},
+          ),
+          theme: AppTheme.dark,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Daftar Akun'), findsOneWidget);
+    });
   });
 
   group('CloudSyncCard', () {
-    testWidgets('shows Guest CTA and navigates to LoginScreen', (
+    testWidgets('shows Guest CTAs and navigates to LoginScreen and RegisterScreen', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -259,6 +354,7 @@ void main() {
               child: CloudSyncCard(
                 session: null,
                 onLogin: (_, _) async {},
+                onRegister: (_, _, _) async {},
               ),
             ),
           ),
@@ -266,16 +362,26 @@ void main() {
       );
 
       expect(find.text('Akun & Cadangan Cloud'), findsOneWidget);
-      expect(find.text('Masuk / Daftar'), findsOneWidget);
+      expect(find.text('Masuk'), findsOneWidget);
+      expect(find.text('Daftar Akun'), findsOneWidget);
 
-      await tester.tap(find.text('Masuk / Daftar'));
+      await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
       expect(find.text('Masuk Akun'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Daftar Akun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daftar Akun'), findsWidgets);
+      expect(find.text('Buat Akun FinQuest'), findsOneWidget);
     });
 
     testWidgets(
       'handles connected state, restore confirmation dialog, 404 message, and logout',
-      (WidgetTester tester) async {
+      (WidgetTester tester,
+    ) async {
         int backupCalls = 0;
         int restoreCalls = 0;
         int logoutCalls = 0;
