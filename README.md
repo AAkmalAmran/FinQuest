@@ -98,13 +98,13 @@ flutter build appbundle --release --obfuscate --split-debug-info=build/symbols \
 
 Detail lengkap kepemilikan file, fase integrasi, dan aturan Git tersedia di [`docs/team-division.md`](docs/team-division.md).
 
-| Anggota | Peran | Ruang Lingkup Utama | Branch |
-| :--- | :--- | :--- | :--- |
-| **Member 1** | Backend, Database, Sync, Auth UI & Release | `server/`, `DatabaseHelper`, `TokenStorage`, `AuthApiService`, `SyncApiService`, `LoginScreen`, `RegisterScreen`, `CloudSyncCard`, release Android | `feat/server-auth-release` |
-| **Member 2** | Game Mechanics, NewsAPI & Quest UI | `providers/game_rules.dart`, `models/equipment_item.dart`, `api_endpoints.dart`, core models, `providers/game_store.dart`, `NewsService`, `QuestScreen`, unit/widget tests | `feat/game-logic-quest` |
-| **Member 3** | Design System, Navigation & Arena UI | `main.dart`, `app_theme.dart`, formatters/validators, `MainNavigationScreen`, `ArenaScreen`, `HeroAvatar`, `HpBar`, `ResponsiveBody`, aset gambar | `feat/theme-arena-ui` |
-| **Member 4** | History & Full CRUD UI | `HistoryScreen`, `TransactionDetailScreen`, `TransactionEditScreen`, uji responsivitas & keyboard overflow | `feat/history-crud-ui` |
-| **Member 5** | Profile, Daily Budget & Notifications | `NotificationService` (20:00 WIB), `ProfileScreen`, `BudgetSettingsSheet`, `AvatarShopSheet`, QA lintas perangkat | `feat/profile-budget-notif` |
+| Anggota | Ruang Lingkup Utama |
+| :--- | :--- |
+| **Member 1** | `server/`, `AuthApiService`, `SyncApiService`, `LoginScreen`, `RegisterScreen`, fitur dompet (`models/wallet.dart`, `screens/wallet/`, `ProfileWalletSummaryCard` |
+| **Member 2** | `providers/game_rules.dart`, `models/equipment_item.dart`, `api_endpoints.dart`, core models, `providers/game_store.dart`, `NewsService`, `QuestScreen` |
+| **Member 3** | `ArenaScreen`, `HeroAvatar`, `HpBar`, `ResponsiveBody` |
+| **Member 4** | `HistoryScreen`, `TransactionDetailScreen`, `TransactionEditScreen` |
+| **Member 5** | `ProfileScreen`, `BudgetSettingsSheet`, `AvatarShopSheet` |
 
 ---
 
