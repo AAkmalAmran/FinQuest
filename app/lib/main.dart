@@ -57,13 +57,16 @@ class FinQuestApp extends StatelessWidget {
         authApiService: authApiService,
         syncApiService: syncApiService,
       )..init(),
-      child: MaterialApp(
-        title: 'FinQuest: Pahlawan Finansial',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.system,
-        home: const MainNavigationScreen(),
+      child: Selector<GameStore, ThemeMode>(
+        selector: (_, store) => store.themeMode,
+        builder: (_, themeMode, _) => MaterialApp(
+          title: 'FinQuest: Pahlawan Finansial',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          home: const MainNavigationScreen(),
+        ),
       ),
     );
   }

@@ -13,9 +13,12 @@ class ProfileSkeleton extends StatelessWidget {
       semanticsLabel: 'Memuat profil...',
       child: SingleChildScrollView(
         child: ResponsiveBody(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              TabHeaderSkeleton(),
+              SizedBox(height: 14),
               SoftCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

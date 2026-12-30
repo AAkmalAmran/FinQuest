@@ -17,11 +17,13 @@ class TabPageHeader extends StatelessWidget {
   const TabPageHeader({
     required this.title,
     required this.state,
+    this.useSettingsAction = false,
     super.key,
   });
 
   final String title;
   final GameState state;
+  final bool useSettingsAction;
 
   Future<void> _openAvatarMenu(BuildContext buttonContext) async {
     final box = buttonContext.findRenderObject()! as RenderBox;
@@ -103,12 +105,12 @@ class TabPageHeader extends StatelessWidget {
           compact: true,
         ),
         const SizedBox(width: 6),
-        Builder(
-          builder: (buttonContext) => Semantics(
+        if (useSettingsAction)
+          Semantics(
             button: true,
-            label: 'Menu Pahlawan',
+            label: 'Pengaturan',
             child: Tooltip(
-              message: 'Menu Pahlawan',
+              message: 'Pengaturan',
               child: SizedBox(
                 width: 48,
                 height: 48,
@@ -116,13 +118,48 @@ class TabPageHeader extends StatelessWidget {
                   type: MaterialType.transparency,
                   child: InkWell(
                     customBorder: const CircleBorder(),
-                    onTap: () => _openAvatarMenu(buttonContext),
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SettingsScreen(),
+                      ),
+                    ),
                     child: Center(
-                      child: HeroAvatar(
-                        equippedArmorId: state.equippedArmor,
-                        equippedHeadgearId: state.equippedHeadgear,
-                        equippedWeaponId: state.equippedWeapon,
-                        size: 46,
+                      child: CircleAvatar(
+                        radius: 23,
+                        backgroundColor: scheme.primaryContainer,
+                        child: Icon(
+                          Icons.settings_outlined,
+                          color: scheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
+          Builder(
+            builder: (buttonContext) => Semantics(
+              button: true,
+              label: 'Menu Pahlawan',
+              child: Tooltip(
+                message: 'Menu Pahlawan',
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => _openAvatarMenu(buttonContext),
+                      child: Center(
+                        child: HeroAvatar(
+                          equippedArmorId: state.equippedArmor,
+                          equippedHeadgearId: state.equippedHeadgear,
+                          equippedWeaponId: state.equippedWeapon,
+                          size: 46,
+                        ),
                       ),
                     ),
                   ),
@@ -130,7 +167,6 @@ class TabPageHeader extends StatelessWidget {
               ),
             ),
           ),
-        ),
       ],
     );
   }

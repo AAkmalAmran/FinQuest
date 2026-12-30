@@ -165,13 +165,14 @@ void main() {
         await tester.tap(find.byTooltip('Tutup'));
         await tester.pumpAndSettle();
 
-        // 3. Pengaturan -> SettingsScreen placeholder & back
+        // 3. Pengaturan -> SettingsScreen & back
         await tester.tap(find.byTooltip('Menu Pahlawan'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pengaturan'));
         await tester.pumpAndSettle();
         expect(find.text('Pengaturan'), findsOneWidget);
-        expect(find.text('Halaman pengaturan akan segera hadir.'), findsOneWidget);
+        expect(find.text('Tema Tampilan'), findsOneWidget);
+        expect(find.text('Pengingat Harian (20:00 WIB)'), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'SettingsScreen overflow');
         await tester.pageBack();
         await tester.pumpAndSettle();

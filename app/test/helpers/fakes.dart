@@ -204,7 +204,10 @@ class FakeDatabaseHelper implements DatabaseHelper {
 
   @override
   Future<void> importSnapshot(Map<String, dynamic> payload) async {
-    final rawState = payload['game_state'] as Map<String, dynamic>;
+    final rawState = Map<String, dynamic>.from(
+      payload['game_state'] as Map<String, dynamic>,
+    );
+    rawState['theme_mode'] = gameState.themeMode;
     gameState = GameState.fromMap(rawState);
   }
 

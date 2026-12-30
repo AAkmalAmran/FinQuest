@@ -7,6 +7,7 @@ import 'package:finquest/providers/game_rules.dart';
 import 'package:finquest/providers/game_store.dart';
 import 'package:finquest/services/database_helper.dart';
 import 'package:finquest/utils/formatters.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fakes.dart';
@@ -271,6 +272,50 @@ void main() {
       expect(store.transactions.length, 1);
       expect(store.totalExpense, 60000);
       expect(store.spentTodayFor(ExpenseCategory.food), 60000);
+    });
+
+    test('updateThemeMode persists locally and survives cloud restore', () async {
+      final fakeDb = FakeDatabaseHelper();
+      final syncApi = FakeSyncApiService();
+      final store = GameStore(
+        databaseHelper: fakeDb,
+        notificationService: FakeNotificationService(),
+        tokenStorage: FakeTokenStorage('valid-token'),
+        authApiService: FakeAuthApiService(),
+        syncApiService: syncApi,
+      );
+      await store.init();
+
+      expect(store.themeMode, ThemeMode.system);
+      expect(fakeDb.gameState.themeMode, 'system');
+
+      await store.updateThemeMode(ThemeMode.dark);
+      expect(store.themeMode, ThemeMode.dark);
+      expect(fakeDb.gameState.themeMode, 'dark');
+
+      await store.updateThemeMode(ThemeMode.light);
+      expect(store.themeMode, ThemeMode.light);
+      expect(fakeDb.gameState.themeMode, 'light');
+
+      // Snapshot from server may carry no theme_mode or a different one.
+      final snapshotState = GameState.initial(todayKey()).copyWith(
+        heroName: 'Pulihan Cloud',
+        gold: 999,
+        themeMode: 'dark',
+      );
+      syncApi.payloadToRestore = {
+        'schema_version': 2,
+        'game_state': {
+          ...snapshotState.toJson(),
+          'theme_mode': 'dark',
+        },
+      };
+
+      await store.restoreFromCloud();
+      expect(store.gameState.heroName, 'Pulihan Cloud');
+      expect(store.gameState.gold, 999);
+      expect(store.themeMode, ThemeMode.light);
+      expect(fakeDb.gameState.themeMode, 'light');
     });
   });
 }

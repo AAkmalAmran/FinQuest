@@ -15,7 +15,7 @@ class DatabaseHelper {
   Database? _db;
 
   static const String _dbName = 'finquest.db';
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
 
   static const List<Monster> defaultMonsters = [
     Monster(
@@ -81,6 +81,13 @@ class DatabaseHelper {
         );
       }
     }
+    if (oldVersion < 3) {
+      try {
+        await db.execute(
+          "ALTER TABLE game_state ADD COLUMN theme_mode TEXT NOT NULL DEFAULT 'system'",
+        );
+      } catch (_) {}
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -115,6 +122,7 @@ class DatabaseHelper {
         equipped_armor TEXT DEFAULT 'armor_tunic',
         equipped_weapon TEXT DEFAULT 'weapon_wooden_shield',
         owned_items TEXT NOT NULL DEFAULT '["armor_tunic","headgear_bandana","weapon_wooden_shield"]',
+        theme_mode TEXT NOT NULL DEFAULT 'system',
         FOREIGN KEY (current_monster_id) REFERENCES monsters(id)
       )
     ''');
@@ -440,6 +448,16 @@ class DatabaseHelper {
         );
       }
 
+      final existingStateRows = await txn.query(
+        'game_state',
+        columns: const ['theme_mode'],
+        where: 'id = 1',
+        limit: 1,
+      );
+      final existingThemeMode = existingStateRows.isNotEmpty
+          ? existingStateRows.first['theme_mode'] as String?
+          : null;
+
       final rawState =
           payload['game_state'] as Map<String, dynamic>? ?? <String, dynamic>{};
       final normalizedStateMap = Map<String, dynamic>.from(rawState);
@@ -461,6 +479,7 @@ class DatabaseHelper {
           'weapon_wooden_shield',
         ],
       );
+      normalizedStateMap['theme_mode'] = existingThemeMode ?? 'system';
       final parsedState = GameState.fromMap(normalizedStateMap);
       await txn.insert(
         'game_state',
