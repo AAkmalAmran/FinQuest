@@ -275,13 +275,16 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.byType(AppBar), findsNothing);
+        expect(find.text('Toko & Profil'), findsOneWidget);
+        expect(find.byTooltip('Pengaturan'), findsOneWidget);
         expect(find.text('Pahlawan Hemat'), findsOneWidget);
         expect(find.text('EXP menuju Level 3'), findsOneWidget);
         expect(find.text('Total EXP: 145 XP'), findsOneWidget);
         expect(find.text('Kritis'), findsOneWidget);
         expect(find.text('Toko & Ganti Equipment'), findsOneWidget);
         expect(find.text('Anggaran Harian'), findsOneWidget);
-        expect(find.text('Pengingat Harian (20:00 WIB)'), findsOneWidget);
+        expect(find.text('Pengingat Harian (20:00 WIB)'), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -305,6 +308,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(ctx.store.gameState.heroName, 'Rina Hemat');
       expect(find.text('Rina Hemat'), findsOneWidget);
+
+      // Open SettingsScreen from unified header icon button for reminder tests.
+      await tester.tap(find.byTooltip('Pengaturan'));
+      await tester.pumpAndSettle();
 
       // Reminder denied.
       ctx.notif.enableResult = false;

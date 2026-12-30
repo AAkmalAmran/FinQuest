@@ -3,14 +3,19 @@ import 'package:provider/provider.dart';
 
 import '../providers/game_rules.dart';
 import '../providers/game_store.dart';
+import '../services/news_service.dart';
 import 'arena/arena_screen.dart';
+import 'history/history_screen.dart';
 import 'profile/profile_screen.dart';
 import 'quest/quest_screen.dart';
+import 'widgets/finquest_bottom_nav_bar.dart';
 
-/// App shell (FR1): 3-tab Material 3 `NavigationBar` with an `IndexedStack`,
-/// a remaining-quest badge, and a daily rollover check on app resume.
+/// App shell (FR1): 4-tab bottom bar with a centered quick-add button,
+/// an `IndexedStack`, a pending-quest dot, and daily rollover on resume.
 class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({super.key});
+  const MainNavigationScreen({super.key, this.newsService});
+
+  final NewsService? newsService;
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -19,12 +24,7 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen>
     with WidgetsBindingObserver {
   int _currentIndex = 0;
-
-  static const List<Widget> _screens = [
-    ArenaScreen(),
-    QuestScreen(),
-    ProfileScreen(),
-  ];
+  int _focusRequestTick = 0;
 
   @override
   void initState() {
@@ -45,52 +45,51 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
   }
 
+  void _onSelectTab(int index) {
+    if (_currentIndex == index) return;
+    setState(() => _currentIndex = index);
+  }
+
+  void _onQuickAdd() {
+    setState(() {
+      _currentIndex = 0;
+      _focusRequestTick++;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final claimsToday = context.select<GameStore, int>(
-      (s) => s.claimsTodayCount,
-    );
-    final questsLeft = (GameRules.maxQuestClaimsPerDay - claimsToday).clamp(
-      0,
-      GameRules.maxQuestClaimsPerDay,
-    );
-
-    Widget questIcon(IconData icon) => Badge(
-      isLabelVisible: questsLeft > 0,
-      backgroundColor: scheme.primary,
-      textColor: scheme.onPrimary,
-      label: Text('$questsLeft'),
-      child: Icon(icon),
+    final hasPendingQuest = context.select<GameStore, bool>(
+      (s) => s.claimsTodayCount < GameRules.maxQuestClaimsPerDay,
     );
 
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          setState(() => _currentIndex = index);
-        },
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield),
-            label: 'Arena',
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [
+          TickerMode(
+            enabled: _currentIndex == 0,
+            child: ArenaScreen(focusRequestTick: _focusRequestTick),
           ),
-          NavigationDestination(
-            icon: questIcon(Icons.auto_stories_outlined),
-            selectedIcon: questIcon(Icons.auto_stories),
-            label: 'Quest & Berita',
-            tooltip: questsLeft > 0
-                ? 'Quest & Berita, $questsLeft misi tersisa hari ini'
-                : 'Quest & Berita, misi hari ini selesai',
+          TickerMode(
+            enabled: _currentIndex == 1,
+            child: const HistoryScreen(),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'Toko & Profil',
+          TickerMode(
+            enabled: _currentIndex == 2,
+            child: QuestScreen(newsService: widget.newsService),
+          ),
+          TickerMode(
+            enabled: _currentIndex == 3,
+            child: const ProfileScreen(),
           ),
         ],
+      ),
+      bottomNavigationBar: FinQuestBottomNavBar(
+        selectedIndex: _currentIndex,
+        hasPendingQuest: hasPendingQuest,
+        onSelectTab: _onSelectTab,
+        onQuickAdd: _onQuickAdd,
       ),
     );
   }

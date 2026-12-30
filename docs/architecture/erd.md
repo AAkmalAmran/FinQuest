@@ -8,7 +8,7 @@ FinQuest uses **two separate databases** with distinct roles:
 
 ## Part A: Local SQLite Database (`finquest.db`)
 
-- **Engine:** SQLite via `sqflite` (`version: 1`, with `PRAGMA foreign_keys = ON`).
+- **Engine:** SQLite via `sqflite` (`version: 3`, with `PRAGMA foreign_keys = ON`).
 - **Money:** Stored as `INTEGER` (whole Rupiah).
 - **Dates:** ISO-8601 strings (`date`) plus indexed local day key `yyyy-MM-dd` (`date_key`) for fast daily budget aggregation.
 
@@ -32,6 +32,7 @@ erDiagram
         text equipped_armor "Nullable; default 'armor_tunic'"
         text equipped_weapon "Nullable; default 'weapon_wooden_shield'"
         text owned_items "JSON array string, default starter 3 items"
+        text theme_mode "Default 'system' (system | light | dark)"
     }
 
     MONSTERS {

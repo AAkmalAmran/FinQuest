@@ -22,6 +22,7 @@ class GameState {
     required this.equippedArmor,
     required this.equippedWeapon,
     required this.ownedItems,
+    this.themeMode = 'system',
   });
 
   factory GameState.initial(String todayDateKey) {
@@ -42,6 +43,7 @@ class GameState {
       equippedArmor: 'armor_tunic',
       equippedWeapon: 'weapon_wooden_shield',
       ownedItems: EquipmentCatalog.starterItemIds,
+      themeMode: 'system',
     );
   }
 
@@ -86,7 +88,16 @@ class GameState {
       equippedArmor: map['equipped_armor'] as String?,
       equippedWeapon: map['equipped_weapon'] as String?,
       ownedItems: List<String>.unmodifiable(parsedOwned),
+      themeMode: _normalizeThemeMode(map['theme_mode'] as String?),
     );
+  }
+
+  static String _normalizeThemeMode(String? raw) {
+    return switch (raw) {
+      'light' => 'light',
+      'dark' => 'dark',
+      _ => 'system',
+    };
   }
 
   final String heroName;
@@ -105,6 +116,7 @@ class GameState {
   final String? equippedArmor;
   final String? equippedWeapon;
   final List<String> ownedItems;
+  final String themeMode;
 
   int get expIntoLevel => exp % 100;
 
@@ -141,6 +153,7 @@ class GameState {
     Object? equippedArmor = _sentinel,
     Object? equippedWeapon = _sentinel,
     List<String>? ownedItems,
+    String? themeMode,
   }) {
     return GameState(
       heroName: heroName ?? this.heroName,
@@ -167,6 +180,7 @@ class GameState {
           ? this.equippedWeapon
           : equippedWeapon as String?,
       ownedItems: ownedItems ?? this.ownedItems,
+      themeMode: themeMode == null ? this.themeMode : _normalizeThemeMode(themeMode),
     );
   }
 
@@ -189,6 +203,7 @@ class GameState {
       'equipped_armor': equippedArmor,
       'equipped_weapon': equippedWeapon,
       'owned_items': jsonEncode(ownedItems),
+      'theme_mode': themeMode,
     };
   }
 

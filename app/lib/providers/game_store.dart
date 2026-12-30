@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../models/budget.dart';
 import '../models/claimed_article.dart';
@@ -65,6 +65,12 @@ class GameStore extends ChangeNotifier {
   int get totalExpense => _totalExpense;
   UserSession? get session => _session;
   DateTime? get lastBackedUpAt => _session?.lastBackedUpAt;
+
+  ThemeMode get themeMode => switch (_gameState.themeMode) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
 
   Monster get activeMonster {
     for (final monster in _monsters) {
@@ -576,6 +582,19 @@ class GameStore extends ChangeNotifier {
   Future<void> updateBudgets(List<Budget> updatedBudgets) async {
     await _db.updateBudgets(updatedBudgets);
     _budgets = List.unmodifiable(updatedBudgets);
+    notifyListeners();
+  }
+
+  Future<void> updateThemeMode(ThemeMode mode) async {
+    final encoded = switch (mode) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+    if (_gameState.themeMode == encoded) return;
+    final updated = _gameState.copyWith(themeMode: encoded);
+    await _db.saveGameState(updated);
+    _gameState = updated;
     notifyListeners();
   }
 

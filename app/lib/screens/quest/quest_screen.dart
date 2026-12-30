@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/game_results.dart';
+import '../../models/game_state.dart';
 import '../../models/news_article.dart';
 import '../../providers/game_store.dart';
 import '../../services/news_service.dart';
+import '../../widgets/responsive_body.dart';
 import '../../widgets/state_view.dart';
+import '../widgets/tab_page_header.dart';
 import 'widgets/article_reader_sheet.dart';
 import 'widgets/quest_news_list.dart';
+import 'widgets/quest_skeleton.dart';
 
 /// Quest tab displaying daily reading buff progress and financial news articles.
 class QuestScreen extends StatefulWidget {
@@ -71,55 +75,64 @@ class _QuestScreenState extends State<QuestScreen> {
     );
   }
 
+  Widget _buildHeaderState(GameState state, Widget body) {
+    return ResponsiveBody(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TabPageHeader(title: 'Misi Harian & Berita', state: state),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final claimsToday =
-        context.select<GameStore, int>((s) => s.claimsTodayCount);
-    final attackBuff =
-        context.select<GameStore, int>((s) => s.gameState.attackBuff);
+    final isStoreLoading = context.select<GameStore, bool>((s) => s.isLoading);
+    final state = context.select<GameStore, GameState>((s) => s.gameState);
+    final claimsToday = context.select<GameStore, int>((s) => s.claimsTodayCount);
+    final attackBuff = context.select<GameStore, int>((s) => s.gameState.attackBuff);
     final claimedUrls = context.select<GameStore, Set<String>>(
       (s) => s.claimedArticles.map((e) => e.url).toSet(),
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Misi Harian & Berita'),
-        actions: [
-          IconButton(
-            onPressed: _reloadNews,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Muat Ulang Berita',
-          ),
-        ],
-      ),
-      body: FutureBuilder<NewsFetchResult>(
-        future: _newsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const AppLoadingView(message: 'Memuat berita bisnis...');
-          }
-          if (snapshot.hasError || !snapshot.hasData) {
-            return AppErrorView(
-              message: 'Gagal memuat daftar misi berita.',
-              onRetry: _reloadNews,
-            );
-          }
+      body: SafeArea(
+        child: FutureBuilder<NewsFetchResult>(
+          future: _newsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return QuestSkeleton(state: isStoreLoading ? null : state);
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return _buildHeaderState(
+                state,
+                AppErrorView(
+                  message: 'Gagal memuat daftar misi berita.',
+                  onRetry: _reloadNews,
+                ),
+              );
+            }
 
-          final result = snapshot.data!;
-          return QuestNewsList(
-            claimsToday: claimsToday,
-            attackBuff: attackBuff,
-            searchController: _searchController,
-            searchQuery: _searchQuery,
-            onSearchChanged: (value) => setState(() => _searchQuery = value),
-            onClearSearch: _clearSearch,
-            result: result,
-            articles: _filterArticles(result.articles),
-            claimedUrls: claimedUrls,
-            onRefresh: () async => _reloadNews(),
-            onOpenArticle: _openReader,
-          );
-        },
+            final result = snapshot.data!;
+            return QuestNewsList(
+              state: state,
+              claimsToday: claimsToday,
+              attackBuff: attackBuff,
+              searchController: _searchController,
+              searchQuery: _searchQuery,
+              onSearchChanged: (value) => setState(() => _searchQuery = value),
+              onClearSearch: _clearSearch,
+              result: result,
+              articles: _filterArticles(result.articles),
+              claimedUrls: claimedUrls,
+              onRefresh: () async => _reloadNews(),
+              onOpenArticle: _openReader,
+            );
+          },
+        ),
       ),
     );
   }

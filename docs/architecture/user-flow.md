@@ -12,7 +12,9 @@ The application uses an **Offline-First Guest Mode** approach: upon launch, the 
 
 1. **Arena** (`ArenaScreen`) — Log savings/expenses and battle *Monster Boros*.
 2. **Quest & Berita** (`QuestScreen`) — Daily financial literacy mission reading business news (NewsAPI) to claim attack buffs.
-3. **Toko & Profil** (`ProfileScreen`) — Hero statistics, inline equipment shop, recent transactions, daily spending limits, 20:00 WIB reminder toggle, and optional account & cloud backup/restore.
+3. **Toko & Profil** (`ProfileScreen`) — Hero statistics, inline equipment shop, and daily spending limits, with a unified header whose Settings icon opens **Pengaturan** (`SettingsScreen`).
+
+**Pengaturan** (`SettingsScreen`) is pushed from the Settings icon on **Toko & Profil** or from the avatar menu in **Arena**, **Riwayat**, and **Quest**. It contains display theme settings (**Sistem / Terang / Gelap**), the 20:00 WIB daily reminder toggle, and optional account & cloud backup/restore.
 
 **Riwayat / History** (`HistoryScreen`) is not a bottom tab: it is pushed from **Toko & Profil** via *"Lihat Semua >"* to browse the latest 100 transactions, view details, edit, and delete (with *Undo*).
 
@@ -90,8 +92,10 @@ flowchart TD
 ### F2: Daily Budget & Reminder — *Offline (SQLite)*
 * **Edit Daily Limits Flow:**
   `[Profile] → review 5 category progress bars → tap "Atur Batas Harian" → (Budget Settings Bottom Sheet) → update limits (minimum Rp 1.000) → tap "Simpan" → persist to SQLite → return to [Profile] + confirmation SnackBar.`
+* **Theme Mode Flow (*Sistem / Terang / Gelap*):**
+  `[Profile header Settings icon or Avatar Menu → Pengaturan] → [Settings] → select "Sistem", "Terang", or "Gelap" in "Tema Tampilan" → persist theme_mode locally in SQLite → app theme updates immediately (device-local preference).`
 * **Daily Reminder Flow (20:00 WIB):**
-  `[Profile] → toggle "Pengingat Harian (20.00 WIB)" ON → (Permission Explanation Dialog) → tap "Lanjut" → (Android 13+ System Permission Dialog) → if granted: schedule daily 20:00 WIB reminder; if denied: keep toggle OFF + show info SnackBar while app remains fully usable.`
+  `[Settings] → toggle "Pengingat Harian (20:00 WIB)" ON → (Permission Explanation Dialog) → tap "Izinkan" → (Android 13+ System Permission Dialog) → if granted: schedule daily 20:00 WIB reminder; if denied: keep toggle OFF + show info SnackBar while app remains fully usable.`
 
 ### F3: History & Full CRUD — *Offline (SQLite)*
 * **View & Edit Flow (*Read & Update*):**
@@ -105,11 +109,11 @@ flowchart TD
 
 ### F5: Account & Cloud Sync — *Optional Online (MySQL)*
 * **Optional Authentication Flow:**
-  `[Profile] → Account & Backup card → tap "Masuk / Daftar" → [Login / Register Screen] → submit credentials to laptop REST API → store Bearer token in flutter_secure_storage → return to [Profile] (Backup & Restore buttons appear).`
+  `[Settings] → Account & Backup card → tap "Masuk" / "Daftar Akun" → [Login / Register Screen] → submit credentials to laptop REST API → store Bearer token in flutter_secure_storage → return to [Settings] (Backup & Restore buttons appear).`
 * **Manual Backup & Restore Flow:**
-  * **Backup:** `[Profile] → tap "Cadangkan ke Server" → export all SQLite tables to JSON → POST /api/v1/sync/backup → display last backup timestamp.`
-  * **Restore:** `[Profile] → tap "Pulihkan dari Server" → (Overwrite Confirmation Dialog) → GET /api/v1/sync/restore → overwrite all SQLite tables in a single atomic transaction → reload all tabs.`
-  * **Logout:** `[Profile] → tap "Keluar" → revoke & clear local token (local SQLite data stays intact) → return to Guest Mode.`
+  * **Backup:** `[Settings] → tap "Cadangkan ke Server" → export all SQLite tables to JSON → POST /api/v1/sync/backup → display last backup timestamp.`
+  * **Restore:** `[Settings] → tap "Pulihkan dari Server" → (Overwrite Confirmation Dialog) → GET /api/v1/sync/restore → overwrite all SQLite tables in a single atomic transaction (preserving local theme_mode) → reload all tabs.`
+  * **Logout:** `[Settings] → tap "Keluar" → revoke & clear local token (local SQLite data stays intact) → return to Guest Mode.`
 
 ---
 
@@ -138,11 +142,12 @@ This compact text summary can be copied directly into proposals or presentation 
 
 | Screen / UI Component | File Path (`app/lib/`) | Feature |
 | :--- | :--- | :--- |
-| Main Navigation (3-tab `NavigationBar`) | `screens/main_navigation_screen.dart` | Global |
+| Main Navigation (4-tab + `+`) | `screens/main_navigation_screen.dart` | Global |
 | Battle Arena & Input Form | `screens/arena/arena_screen.dart` (+ `screens/arena/widgets/*`) | F1 |
 | Transaction History List | `screens/history/history_screen.dart` | F3 |
 | Transaction Detail | `screens/history/transaction_detail_screen.dart` | F3 |
 | Edit Transaction | `screens/history/transaction_edit_screen.dart` | F3 |
 | Daily Quest & Reader Sheet | `screens/quest/quest_screen.dart` | F4 |
-| Profile, Budgets & Cloud Sync | `screens/profile/profile_screen.dart` | F2, F5 |
+| Profile & Budgets | `screens/profile/profile_screen.dart` | F2, F5 |
+| Settings (Theme, Reminder & Cloud Sync) | `screens/settings/settings_screen.dart` | F2, F5 |
 | Login & Register (Optional) | `screens/auth/login_screen.dart`, `screens/auth/register_screen.dart` | F5 |

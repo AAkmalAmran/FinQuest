@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:finquest/core/theme/app_theme.dart';
-import 'package:finquest/models/budget.dart';
+import 'package:finquest/models/game_state.dart';
 import 'package:finquest/models/monster.dart';
 import 'package:finquest/screens/arena/widgets/monster_battle_card.dart';
-import 'package:finquest/screens/arena/widgets/overage_preview_banner.dart';
+import 'package:finquest/screens/arena/widgets/transaction_form_parts.dart';
 import 'package:finquest/utils/formatters.dart';
 import 'package:finquest/utils/validators.dart';
 import 'package:finquest/widgets/hp_bar.dart';
@@ -143,8 +143,8 @@ void main() {
       await tester.pumpWidget(
         _host(
           MonsterBattleCard(
+            state: GameState.initial('2026-12-23'),
             monster: _monster,
-            isAdventureComplete: false,
             onSwitchMonster: () {},
             onRestartAdventure: () {},
             feedbackText: 'Hero -5 HP',
@@ -154,7 +154,8 @@ void main() {
         ),
       );
       expect(find.text('Monster Kopi Susu Mahal'), findsOneWidget);
-      expect(find.text('210 / 300 HP (70%)'), findsOneWidget);
+      expect(find.text('210'), findsOneWidget);
+      expect(find.text('Sisa HP: 70%'), findsOneWidget);
       expect(find.text('Hero -5 HP'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -167,43 +168,44 @@ void main() {
       await tester.pumpWidget(
         _host(
           MonsterBattleCard(
+            state: GameState.initial('2026-12-23').copyWith(
+              isAdventureComplete: true,
+            ),
             monster: _monster,
-            isAdventureComplete: true,
             onSwitchMonster: () {},
             onRestartAdventure: () => restarted = true,
           ),
         ),
       );
-      await tester.tap(find.text('Mulai Petualangan Baru'));
+      await tester.tap(find.text('Mulai Baru'));
       expect(restarted, isTrue);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('OveragePreviewBanner warns with icon + text', (tester) async {
+    testWidgets('TransactionPreviewBanner warns with icon + text', (tester) async {
       await tester.pumpWidget(
         _host(
-          const OveragePreviewBanner(
-            category: ExpenseCategory.food,
-            spentToday: 45000,
-            limit: 50000,
-            predictedHpLost: 5,
+          const TransactionPreviewBanner(
+            isSaving: false,
+            hpLost: 5,
+            text: 'Melewati batas! Prediksi penalti: -5 HP Hero',
           ),
         ),
       );
-      expect(find.textContaining('Hero kehilangan 5 HP'), findsOneWidget);
+      expect(find.textContaining('Prediksi penalti: -5 HP Hero'), findsOneWidget);
       expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
 
       await tester.pumpWidget(
         _host(
-          const OveragePreviewBanner(
-            category: ExpenseCategory.transport,
-            spentToday: 5000,
-            limit: 20000,
-            predictedHpLost: 0,
+          const TransactionPreviewBanner(
+            isSaving: false,
+            hpLost: 0,
+            text: 'Batas Transportasi: Rp 5.000 / Rp 20.000',
           ),
         ),
       );
       expect(find.textContaining('Rp 5.000 / Rp 20.000'), findsOneWidget);
+      expect(find.byIcon(Icons.account_balance_wallet_outlined), findsOneWidget);
     });
   });
 }

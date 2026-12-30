@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../models/game_results.dart';
+import '../../../models/game_state.dart';
 import '../../../models/news_article.dart';
 import '../../../widgets/responsive_body.dart';
 import '../../../widgets/state_view.dart';
+import '../../widgets/tab_page_header.dart';
 import 'news_card.dart';
 import 'news_notice_banner.dart';
 import 'news_search_bar.dart';
 import 'quest_progress_card.dart';
 
-/// Scrollable Quest feed combining daily progress header, search, notice, and news cards.
+/// Scrollable Quest feed combining header, daily progress, search, notice, and news cards.
 class QuestNewsList extends StatelessWidget {
   const QuestNewsList({
     super.key,
+    required this.state,
     required this.claimsToday,
     required this.attackBuff,
     required this.searchController,
@@ -26,6 +30,7 @@ class QuestNewsList extends StatelessWidget {
     required this.onOpenArticle,
   });
 
+  final GameState state;
   final int claimsToday;
   final int attackBuff;
   final TextEditingController searchController;
@@ -40,27 +45,52 @@ class QuestNewsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final game = Theme.of(context).extension<GameColors>()!;
     final hasQuery = searchQuery.isNotEmpty;
+
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           ResponsiveBody(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                TabPageHeader(title: 'Misi Harian & Berita', state: state),
+                const SizedBox(height: 14),
                 QuestProgressCard(
                   claimsToday: claimsToday,
                   attackBuff: attackBuff,
                 ),
                 const SizedBox(height: 12),
-                NewsSearchBar(
-                  controller: searchController,
-                  query: searchQuery,
-                  onChanged: onSearchChanged,
-                  onClear: onClearSearch,
+                Row(
+                  children: [
+                    Expanded(
+                      child: NewsSearchBar(
+                        controller: searchController,
+                        query: searchQuery,
+                        onChanged: onSearchChanged,
+                        onClear: onClearSearch,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Material(
+                        color: game.surfaceInput,
+                        borderRadius: BorderRadius.circular(14),
+                        child: IconButton(
+                          onPressed: onRefresh,
+                          icon: Icon(Icons.refresh, color: scheme.onSurfaceVariant),
+                          tooltip: 'Muat Ulang Berita',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 if (result.notice != null) ...[
                   const SizedBox(height: 10),

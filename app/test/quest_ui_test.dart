@@ -4,6 +4,7 @@ import 'package:finquest/models/news_article.dart';
 import 'package:finquest/providers/game_store.dart';
 import 'package:finquest/screens/quest/quest_screen.dart';
 import 'package:finquest/services/news_service.dart';
+import 'package:finquest/widgets/hero_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -98,11 +99,20 @@ void main() {
     await tester.pumpWidget(_wrapQuestApp(store, newsService));
     await tester.pumpAndSettle();
 
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.text('Halo, Pahlawan Hemat'), findsOneWidget);
+    expect(find.text('Misi Harian & Berita'), findsOneWidget);
+    expect(find.byType(HeroAvatar), findsOneWidget);
     expect(find.text('Quest Harian: Literasi Finansial'), findsOneWidget);
     expect(find.text('0/3 diklaim hari ini • Maks +150 ATK'), findsOneWidget);
     expect(find.text('Cara Menyiapkan Dana Darurat Ideal'), findsOneWidget);
     expect(find.text('Menekan Kebiasaan Beli Kopi Harian'), findsOneWidget);
     expect(find.text('Coba Lagi'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Muat Ulang Berita'));
+    await tester.pumpAndSettle();
+    expect(newsService.calls, 2);
+    expect(find.text('Tidak ada koneksi internet.'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'kopi');
     await tester.pump();
@@ -112,11 +122,6 @@ void main() {
     await tester.tap(find.byTooltip('Hapus Pencarian'));
     await tester.pump();
     expect(find.text('Cara Menyiapkan Dana Darurat Ideal'), findsOneWidget);
-
-    await tester.tap(find.text('Coba Lagi'));
-    await tester.pumpAndSettle();
-    expect(newsService.calls, 2);
-    expect(find.text('Tidak ada koneksi internet.'), findsNothing);
   });
 
   testWidgets('ArticleReaderSheet enforces 10s countdown, claims +50 ATK buff, and blocks duplicate claims', (

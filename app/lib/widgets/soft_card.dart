@@ -72,13 +72,17 @@ class StatPillBadge extends StatelessWidget {
             ),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: (compact ? textTheme.labelSmall : textTheme.labelMedium)
-                ?.copyWith(
-              color: foregroundColor,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: (compact ? textTheme.labelSmall : textTheme.labelMedium)
+                  ?.copyWith(
+                color: foregroundColor,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],

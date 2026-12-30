@@ -38,6 +38,7 @@ flutter:
 
   assets:
     - assets/images/avatar/
+    - assets/images/logo/
     - assets/images/monster/
     - assets/google_fonts/
 

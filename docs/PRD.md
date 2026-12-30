@@ -150,6 +150,8 @@ FinQuest/
     ├── .gitignore                          # Flutter ignores (build/, .dart_tool/, key.properties)
     ├── assets/google_fonts/                 # Bundled Plus Jakarta Sans TTFs (offline, SIL OFL)
     ├── assets/images/
+    │   ├── logo/
+    │   │   └── logo.png
     │   ├── monster/
     │   │   ├── monster_kopi.png
     │   │   ├── monster_belanja.png
@@ -166,6 +168,7 @@ FinQuest/
     │   │       └── app_theme.dart          # AppColors, AppTheme (light/dark), GameColors
     │   ├── utils/
     │   │   ├── formatters.dart             # formatRupiah, formatDate, dateKey, todayKey
+    │   │   ├── rupiah_input_formatter.dart # Live thousand-separator formatter & parseRupiahDigits()
     │   │   └── validators.dart             # Indonesian form validators
     │   ├── models/
     │   │   ├── equipment_item.dart         # EquipmentSlot, EquipmentItem, EquipmentCatalog
@@ -185,18 +188,21 @@ FinQuest/
     │   │   ├── game_rules.dart             # Pure game math & equipment stat calculations
     │   │   └── game_store.dart             # Single ChangeNotifier store
     │   ├── screens/
-    │   │   ├── main_navigation_screen.dart # App entry (no forced login), 3-tab NavigationBar
+    │   │   ├── main_navigation_screen.dart # App entry (no forced login), 4-tab bar + center '+'
+    │   │   ├── widgets/
+    │   │   │   ├── finquest_bottom_nav_bar.dart
+    │   │   │   └── nav_tab_item.dart
     │   │   ├── arena/
     │   │   │   ├── arena_screen.dart
     │   │   │   └── widgets/
-    │   │   │       ├── hero_status_card.dart
-    │   │   │       ├── monster_battle_card.dart    # + monster_stage, adventure_complete_card
-    │   │   │       ├── monster_picker_sheet.dart
-    │   │   │       ├── arena_dialogs.dart          # Victory & Level-Down dialogs
-    │   │   │       ├── arena_hint_banner.dart
-    │   │   │       └── inline_transaction_form.dart # + expense_category_chips,
-    │   │   │                                       #   overage_preview_banner, transaction_input_fields,
-    │   │   │                                       #   transaction_action_buttons
+    │   │   │       ├── arena_header.dart
+    │   │   │       ├── arena_dialogs.dart
+    │   │   │       ├── monster_battle_card.dart
+    │   │   │       ├── monster_stage_visual.dart
+    │   │   │       ├── monster_hp_section.dart
+    │   │   │       ├── inline_transaction_form.dart
+    │   │   │       ├── nominal_input_box.dart
+    │   │   │       └── transaction_form_parts.dart
     │   │   ├── history/                    # Pushed from Profile ("Lihat Semua >")
     │   │   │   ├── history_screen.dart
     │   │   │   ├── transaction_detail_screen.dart
@@ -225,10 +231,13 @@ FinQuest/
     │       ├── hp_bar.dart
     │       ├── soft_card.dart              # SoftCard & StatPillBadge (Clean M3)
     │       ├── responsive_body.dart
+    │       ├── skeleton_box.dart           # Shared pulsing skeleton primitives & TabHeaderSkeleton
     │       └── state_view.dart             # AppLoadingView, AppEmptyView, AppErrorView
     └── test/
         ├── game_rules_test.dart
         ├── design_system_test.dart         # WCAG contrast, formatters, Arena widgets
+        ├── arena_nav_ui_test.dart          # 4-tab navbar, '+' focus, redesigned Arena
+        ├── skeleton_loading_test.dart      # Direct startup & Arena/Quest/History/Profile skeletons
         └── widget_test.dart
 ```
 
