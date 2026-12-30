@@ -108,6 +108,7 @@ Single source of truth for tracking what is `DONE`, `PARTIAL`, or `PENDING` acro
 | `FR13` | Manual Cloud Backup to MySQL | `PARTIAL` | `server/` `POST /api/v1/sync/backup` + tests, `DatabaseHelper.exportSnapshot()`, `SyncApiService.backup()`, `providers/game_store.dart`, `CloudSyncCard` | Verify live end-to-end backup against running Express + MySQL server on device |
 | `FR14` | Manual Cloud Restore from MySQL | `PARTIAL` | `server/` `GET /api/v1/sync/restore` + tests, `DatabaseHelper.importSnapshot()`, `SyncApiService.restore()`, `providers/game_store.dart`, `CloudSyncCard` | Verify live end-to-end restore against running Express + MySQL server on device |
 | `FR15` | Avatar shop & layered pixel hero | `PARTIAL` | `EquipmentCatalog`, `EquipmentItem`, `DatabaseHelper`, `providers/game_store.dart`, `HeroAvatar`, `EquipmentShopSection`, 10 avatar PNGs | Align `hair` slot / `FilterQuality.none` vs `medium` with docs, add tests, pass `flutter analyze`/`flutter test` |
+| `FR16` | Wallet management & source wallet selection | `DONE` | `Wallet`, `DatabaseHelper` v4 + `exportSnapshot` v3, `providers/game_store.dart`, `AppColors.walletPalette`, `WalletListScreen`, `WalletFormSheet`, `WalletPickerSheet`, `ProfileWalletSummaryCard`, Arena/History/Header integration, `server/src/controllers/sync.controller.js`, `game_store_test.dart`, `wallet_ui_test.dart`, `design_system_test.dart`, `server/tests/sync.test.js` | Real-device QA & future negative-balance confirmation dialog |
 
 ---
 

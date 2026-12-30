@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../models/wallet.dart';
+
+typedef WalletCardPalette = ({Color fill, Color fillEnd, Color foreground});
+
 class AppColors {
   static const royalPurple = Color(0xFF5E35B1);
   static const royalPurpleDeep = Color(0xFF4527A0);
@@ -19,6 +23,56 @@ class AppColors {
   static const surfaceInputDark = Color(0xFF2A2735);
   static const textSecondaryDark = Color(0xFFB3AEC2);
   static const outlineDark = Color(0xFF3A3649);
+
+  /// Accessible gradient fills paired with white foreground (>= 4.5:1 WCAG).
+  static WalletCardPalette walletPalette(
+    WalletColor color,
+    Brightness brightness,
+  ) {
+    final isDark = brightness == Brightness.dark;
+    return switch (color) {
+      WalletColor.blue => (
+          fill: isDark ? const Color(0xFF1565C0) : const Color(0xFF1565C0),
+          fillEnd: isDark ? const Color(0xFF0D47A1) : const Color(0xFF0D47A1),
+          foreground: Colors.white,
+        ),
+      WalletColor.green => (
+          fill: isDark ? const Color(0xFF2E7D32) : const Color(0xFF2E7D32),
+          fillEnd: isDark ? const Color(0xFF1B5E20) : const Color(0xFF1B5E20),
+          foreground: Colors.white,
+        ),
+      WalletColor.amber => (
+          fill: isDark ? const Color(0xFFB45309) : const Color(0xFFB45309),
+          fillEnd: isDark ? const Color(0xFF92400E) : const Color(0xFF92400E),
+          foreground: Colors.white,
+        ),
+      WalletColor.pink => (
+          fill: isDark ? const Color(0xFFC2185B) : const Color(0xFFC2185B),
+          fillEnd: isDark ? const Color(0xFF880E4F) : const Color(0xFF880E4F),
+          foreground: Colors.white,
+        ),
+      WalletColor.purple => (
+          fill: isDark ? const Color(0xFF6A1B9A) : const Color(0xFF7B1FA2),
+          fillEnd: isDark ? const Color(0xFF4A148C) : const Color(0xFF5E35B1),
+          foreground: Colors.white,
+        ),
+      WalletColor.cyan => (
+          fill: isDark ? const Color(0xFF0E7490) : const Color(0xFF0E7490),
+          fillEnd: isDark ? const Color(0xFF155E75) : const Color(0xFF155E75),
+          foreground: Colors.white,
+        ),
+      WalletColor.slate => (
+          fill: isDark ? const Color(0xFF475569) : const Color(0xFF475569),
+          fillEnd: isDark ? const Color(0xFF334155) : const Color(0xFF334155),
+          foreground: Colors.white,
+        ),
+      WalletColor.teal => (
+          fill: isDark ? const Color(0xFF0F766E) : const Color(0xFF0F766E),
+          fillEnd: isDark ? const Color(0xFF115E59) : const Color(0xFF115E59),
+          foreground: Colors.white,
+        ),
+    };
+  }
 }
 
 class AppTheme {

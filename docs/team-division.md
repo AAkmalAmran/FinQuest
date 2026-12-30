@@ -4,41 +4,46 @@ This document defines a balanced 5-person task split for the **FinQuest** monore
 
 ---
 
-## 1. Role, Screen Ownership & Git Branch Summary
+## 1. Team Scope Summary
 
-| Member | Primary Role | UI Screens / Components Owned | Git Branch |
-| :--- | :--- | :--- | :--- |
-| **Member 1** | **Backend, Database, Sync, Auth UI & Release Lead** | `CloudSyncCard` (and optional `LoginScreen`, `RegisterScreen`) | `feat/server-auth-release` |
-| **Member 2** | **Game Mechanics, External API & Quest UI Lead** | `QuestScreen`, `NewsCard`, `ArticleReaderSheet` | `feat/game-logic-quest` |
-| **Member 3** | **Design System, Navigation Shell & Arena UI Lead** | `MainNavigationScreen` (4-tab + `+`), `FinQuestBottomNavBar`, `ArenaScreen`, `ArenaHeader`, `MonsterBattleCard`, `InlineTransactionForm`, `HeroAvatar`, `HpBar`, `SoftCard`, `ResponsiveBody`, `SkeletonBox` | `feat/theme-arena-ui` |
-| **Member 4** | **History & Full CRUD UI Lead** | `HistoryScreen`, `TransactionDetailScreen`, `TransactionEditScreen` | `feat/history-crud-ui` |
-| **Member 5** | **Profile, Daily Budget UI & Notifications Lead** | `ProfileScreen`, `EquipmentShopSection`, `BudgetSettingsSheet` | `feat/profile-budget-notif` |
+| Member | Main Scope |
+| :--- | :--- |
+| **Member 1** | `server/`, `LoginScreen`, `RegisterScreen`, wallet feature (`models/wallet.dart`, `screens/wallet/`, `ProfileWalletSummaryCard`)|
+| **Member 2** | `providers/game_rules.dart`, `models/equipment_item.dart`, `api_endpoints.dart`, core models, `providers/game_store.dart`, `NewsService`, `QuestScreen`, unit/widget tests |
+| **Member 3** | `main.dart`, `app_theme.dart`, formatters/validators, `MainNavigationScreen`, `ArenaScreen`, `HeroAvatar`, `HpBar`, `ResponsiveBody` |
+| **Member 4** | `HistoryScreen`, `TransactionDetailScreen`, `TransactionEditScreen`, responsiveness & keyboard overflow testing |
+| **Member 5** | `NotificationService` (20:00 WIB), `ProfileScreen`, `BudgetSettingsSheet`, `AvatarShopSheet` |
 
 ---
 
 ## 2. Detailed Responsibilities & File Ownership
 
-### Member 1 — Backend (Express.js + MySQL), SQLite, Sync, Auth UI & Release
-Owns the Express.js + MySQL server, local SQLite persistence, secure authentication, cloud backup/restore, the optional Auth UI screens, and final release packaging.
+### Member 1 — Backend (Express.js + MySQL), SQLite, Sync, Auth UI, Wallet (`FR16`) & Release
+Owns the Express.js + MySQL server, local SQLite persistence, secure authentication, cloud backup/restore, the optional Auth UI screens, the multi-wallet (`FR16`) feature, and final release packaging.
 
 * **Screens / UI Built:**
   * **`LoginScreen` (`app/lib/screens/auth/login_screen.dart`):** Standalone email & password page with inline validation, visibility toggle, loading spinner, and link to Register (`pushReplacement`).
   * **`RegisterScreen` (`app/lib/screens/auth/register_screen.dart`):** Standalone Hero Name, Email, Password, and Confirm Password page with link to Login (`pushReplacement`).
-  * **`CloudSyncCard` (`app/lib/screens/profile/widgets/cloud_sync_card.dart`):** Embedded card in Profile showing guest *"Masuk"* and *"Daftar Akun"* CTAs or authenticated account info with **"Cadangkan ke Server"**, **"Pulihkan dari Server"** (with overwrite confirmation dialog), and **"Keluar"** buttons.
+  * **`CloudSyncCard` (`app/lib/screens/profile/widgets/cloud_sync_card.dart`):** Embedded card in Profile/Settings showing guest *"Masuk"* and *"Daftar Akun"* CTAs or authenticated account info with **"Cadangkan ke Server"**, **"Pulihkan dari Server"** (with overwrite confirmation dialog), and **"Keluar"** buttons.
+  * **`WalletListScreen` & Wallet Widgets (`app/lib/screens/wallet/`):** Manage up to 10 wallets/accounts (`WalletCard`, `WalletFormSheet`, `WalletStylePickers`, `WalletPickerSheet`) with name, initial balance, icon, preset color, and *"Sertakan di Saldo Utama"* toggle.
+  * **`ProfileWalletSummaryCard` (`app/lib/screens/profile/widgets/profile_wallet_summary_card.dart`):** Summary card on `ProfileScreen` showing total *Saldo Utama* and wallet count with quick access to `WalletListScreen`.
 * **Backend, Data & Release Scope:**
-  * Build the **Express.js + MySQL** REST API (`server/`) per `docs/architecture/api-contracts.md` (`register`, `login`, `me`, `logout`, `sync/backup`, `sync/restore`) using `bcryptjs` and JWT Bearer tokens.
+  * Build the **Express.js + MySQL** REST API (`server/`) per `docs/architecture/api-contracts.md` (`register`, `login`, `me`, `logout`, `sync/backup`, `sync/restore`) using `bcryptjs` and JWT Bearer tokens, including **`schema_version: 3`** wallet & `wallet_id` validation (backward compatible with v1/v2).
   * Write `server/database/schema.sql` (`users` and `user_backups` tables).
-  * Build `DatabaseHelper` (`sqflite`) with atomic `db.transaction(...)` writes, default seeding (including 3 starter items `armor_tunic`, `headgear_bandana`, `weapon_wooden_shield` and monster descriptions), and JSON export/import (with `schema_version: 1` backward-compatibility fallback).
-  * Implement `SyncService` / `MockSyncService` (`app/lib/services/sync_service.dart`) for offline JSON snapshot backup/restore (and optional `TokenStorage`, `AuthApiService`, `SyncApiService` when server is active).
+  * Build `DatabaseHelper` (`sqflite` v4) with `wallets` table, `transactions.wallet_id` FK & index, atomic `db.transaction(...)` writes, default seeding (including *"Dompet Utama"*, 3 starter items `armor_tunic`, `headgear_bandana`, `weapon_wooden_shield`, and monster descriptions), dynamic wallet balance calculation, and JSON export/import (`schema_version: 3` with v1/v2 backward-compatibility fallback).
+  * Implement `TokenStorage`, `AuthApiService`, and `SyncApiService` (`app/lib/services/{token_storage,auth_api_service,sync_api_service}.dart`).
+  * Integrate source wallet selection and display across Arena (`InlineTransactionForm`), `TabPageHeader`, and History (`HistoryScreen`, `TransactionDetailScreen`, `TransactionEditScreen`).
   * Configure Android release signing, `--obfuscate --split-debug-info` APK/AAB build, launcher icon, minimal manifest permissions, and root `README.md`.
 * **File Ownership:**
   * `server/**`
-  * `app/lib/services/{database_helper,sync_service}.dart`
+  * `app/lib/models/wallet.dart`
+  * `app/lib/services/{database_helper,token_storage,auth_api_service,sync_api_service}.dart`
   * `app/lib/screens/auth/**`
-  * `app/lib/screens/profile/widgets/{cloud_sync_card,cloud_sync_guest_section,cloud_sync_connected_section}.dart`
+  * `app/lib/screens/wallet/**`
+  * `app/lib/screens/profile/widgets/{cloud_sync_card,cloud_sync_guest_section,cloud_sync_connected_section,profile_wallet_summary_card}.dart`
   * `app/android/**` (signing, Gradle, manifest)
   * `README.md`
-* **FR / NFR Coverage:** `FR12`, `FR13`, `FR14`, `NFR3`, `NFR9`, plus offline persistence for `FR1–FR9`, `FR15`.
+* **FR / NFR Coverage:** `FR12`, `FR13`, `FR14`, `FR16`, `NFR3`, `NFR9`, plus offline persistence for `FR1–FR9`, `FR15`.
 
 ---
 
@@ -123,7 +128,7 @@ Owns the **Profile** tab, daily budget configuration UI, 20:00 WIB local reminde
 * **File Ownership:**
   * `app/lib/services/notification_service.dart`
   * `app/lib/screens/profile/profile_screen.dart`
-  * `app/lib/screens/profile/widgets/{equipment_shop_section,budget_settings_sheet}.dart`
+  * `app/lib/screens/profile/widgets/{equipment_shop_section,budget_settings_sheet,avatar_shop_sheet}.dart`
 * **FR / NFR Coverage:** `FR5`, `FR6`, `FR15` (Shop UI), `NFR2`, `NFR6`.
 
 ---

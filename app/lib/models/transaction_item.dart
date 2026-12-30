@@ -1,4 +1,5 @@
 import 'budget.dart';
+import 'wallet.dart';
 
 enum TransactionType {
   saving('saving', 'Tabungan'),
@@ -26,11 +27,13 @@ class TransactionItem {
     required this.category,
     required this.date,
     required this.dateKey,
+    this.walletId = Wallet.defaultWalletId,
   });
 
   factory TransactionItem.fromMap(Map<String, dynamic> map) {
     final type = TransactionType.fromKey(map['type'] as String);
     final rawCategory = map['category'] as String?;
+    final rawWalletId = (map['wallet_id'] as String?)?.trim();
     return TransactionItem(
       id: map['id'] as String,
       description: map['description'] as String,
@@ -41,6 +44,9 @@ class TransactionItem {
           : null,
       date: DateTime.parse(map['date'] as String),
       dateKey: map['date_key'] as String,
+      walletId: (rawWalletId != null && rawWalletId.isNotEmpty)
+          ? rawWalletId
+          : Wallet.defaultWalletId,
     );
   }
 
@@ -51,11 +57,13 @@ class TransactionItem {
   final ExpenseCategory? category;
   final DateTime date;
   final String dateKey;
+  final String walletId;
 
   TransactionItem copyWith({
     String? description,
     int? amount,
     Object? category = _sentinel,
+    String? walletId,
   }) {
     return TransactionItem(
       id: id,
@@ -67,6 +75,7 @@ class TransactionItem {
           : category as ExpenseCategory?,
       date: date,
       dateKey: dateKey,
+      walletId: walletId ?? this.walletId,
     );
   }
 
@@ -79,6 +88,7 @@ class TransactionItem {
       'category': type == TransactionType.expense ? category?.key : null,
       'date': date.toIso8601String(),
       'date_key': dateKey,
+      'wallet_id': walletId,
     };
   }
 }

@@ -6,6 +6,7 @@ import '../models/claimed_article.dart';
 import '../models/game_state.dart';
 import '../models/monster.dart';
 import '../models/transaction_item.dart';
+import '../models/wallet.dart';
 import '../utils/formatters.dart';
 
 class DatabaseHelper {
@@ -15,7 +16,7 @@ class DatabaseHelper {
   Database? _db;
 
   static const String _dbName = 'finquest.db';
-  static const int _dbVersion = 3;
+  static const int _dbVersion = 4;
 
   static const List<Monster> defaultMonsters = [
     Monster(
@@ -88,6 +89,32 @@ class DatabaseHelper {
         );
       } catch (_) {}
     }
+    if (oldVersion < 4) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS wallets (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          initial_balance INTEGER NOT NULL DEFAULT 0,
+          icon_key TEXT NOT NULL DEFAULT 'wallet',
+          color_key TEXT NOT NULL DEFAULT 'blue',
+          include_in_total INTEGER NOT NULL DEFAULT 1,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        )
+      ''');
+      await db.insert(
+        'wallets',
+        Wallet.defaultWallet().toDbMap(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+      try {
+        await db.execute(
+          "ALTER TABLE transactions ADD COLUMN wallet_id TEXT NOT NULL DEFAULT 'default_wallet'",
+        );
+      } catch (_) {}
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_transactions_wallet ON transactions(wallet_id)',
+      );
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -135,6 +162,18 @@ class DatabaseHelper {
     ''');
 
     await db.execute('''
+      CREATE TABLE wallets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        initial_balance INTEGER NOT NULL DEFAULT 0,
+        icon_key TEXT NOT NULL DEFAULT 'wallet',
+        color_key TEXT NOT NULL DEFAULT 'blue',
+        include_in_total INTEGER NOT NULL DEFAULT 1,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+
+    await db.execute('''
       CREATE TABLE transactions (
         id TEXT PRIMARY KEY,
         description TEXT NOT NULL,
@@ -143,8 +182,10 @@ class DatabaseHelper {
         category TEXT,
         date TEXT NOT NULL,
         date_key TEXT NOT NULL,
+        wallet_id TEXT NOT NULL DEFAULT 'default_wallet',
         CHECK ((type = 'expense' AND category IS NOT NULL) OR (type = 'saving' AND category IS NULL)),
-        FOREIGN KEY (category) REFERENCES budgets(category)
+        FOREIGN KEY (category) REFERENCES budgets(category),
+        FOREIGN KEY (wallet_id) REFERENCES wallets(id)
       )
     ''');
 
@@ -161,6 +202,9 @@ class DatabaseHelper {
     await db.execute(
       'CREATE INDEX idx_transactions_date ON transactions(date DESC)',
     );
+    await db.execute(
+      'CREATE INDEX idx_transactions_wallet ON transactions(wallet_id)',
+    );
 
     await _seedDefaults(db);
   }
@@ -175,6 +219,7 @@ class DatabaseHelper {
         'daily_limit': category.defaultLimit,
       });
     }
+    await db.insert('wallets', Wallet.defaultWallet().toDbMap());
     await db.insert('game_state', GameState.initial(todayKey()).toDbMap());
   }
 
@@ -199,6 +244,77 @@ class DatabaseHelper {
     final db = await database;
     final rows = await db.query('budgets');
     return rows.map(Budget.fromMap).toList();
+  }
+
+  Future<List<Wallet>> loadWallets() async {
+    final db = await database;
+    final rows = await db.query('wallets', orderBy: 'sort_order ASC, name ASC');
+    if (rows.isEmpty) {
+      final fallback = Wallet.defaultWallet();
+      await db.insert(
+        'wallets',
+        fallback.toDbMap(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+      return [fallback];
+    }
+    return rows.map(Wallet.fromMap).toList();
+  }
+
+  Future<Map<String, int>> loadWalletBalances() async {
+    final db = await database;
+    final wallets = await loadWallets();
+    final balances = <String, int>{
+      for (final wallet in wallets) wallet.id: wallet.initialBalance,
+    };
+    final rows = await db.rawQuery('''
+      SELECT wallet_id, type, COALESCE(SUM(amount), 0) AS total
+      FROM transactions
+      GROUP BY wallet_id, type
+    ''');
+    for (final row in rows) {
+      final walletId = row['wallet_id'] as String?;
+      final type = row['type'] as String?;
+      final total = (row['total'] as num?)?.toInt() ?? 0;
+      if (walletId == null || !balances.containsKey(walletId)) continue;
+      if (type == 'saving') {
+        balances[walletId] = balances[walletId]! + total;
+      } else if (type == 'expense') {
+        balances[walletId] = balances[walletId]! - total;
+      }
+    }
+    return balances;
+  }
+
+  Future<void> insertWallet(Wallet wallet) async {
+    final db = await database;
+    await db.insert('wallets', wallet.toDbMap());
+  }
+
+  Future<void> updateWallet(Wallet wallet) async {
+    final db = await database;
+    await db.update(
+      'wallets',
+      wallet.toDbMap(),
+      where: 'id = ?',
+      whereArgs: [wallet.id],
+    );
+  }
+
+  Future<void> deleteWallet(
+    String walletId, {
+    required String fallbackWalletId,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update(
+        'transactions',
+        {'wallet_id': fallbackWalletId},
+        where: 'wallet_id = ?',
+        whereArgs: [walletId],
+      );
+      await txn.delete('wallets', where: 'id = ?', whereArgs: [walletId]);
+    });
   }
 
   Future<List<TransactionItem>> loadRecentTransactions({int limit = 100}) async {
@@ -389,16 +505,18 @@ class DatabaseHelper {
     final state = await loadGameState();
     final monsters = await loadMonsters();
     final budgets = await loadBudgets();
+    final wallets = await loadWallets();
     final txRows = await db.query('transactions', orderBy: 'date DESC');
     final claimedRows = await db.query('claimed_articles');
 
     return {
-      'schema_version': 2,
+      'schema_version': 3,
       'game_state': state.toJson(),
       'monsters': monsters.map((m) => m.toSyncJson()).toList(),
       'budgets': {
         for (final budget in budgets) budget.category.key: budget.dailyLimit,
       },
+      'wallets': wallets.map((w) => w.toSyncJson()).toList(),
       'transactions': txRows,
       'claimed_articles': claimedRows,
     };
@@ -409,6 +527,26 @@ class DatabaseHelper {
     await db.transaction((txn) async {
       await txn.delete('transactions');
       await txn.delete('claimed_articles');
+      await txn.delete('wallets');
+
+      final rawWallets = payload['wallets'] as List<dynamic>? ?? const [];
+      final parsedWallets = <Wallet>[];
+      for (final item in rawWallets) {
+        if (item is Map<String, dynamic>) {
+          parsedWallets.add(Wallet.fromMap(item));
+        }
+      }
+      final walletsToInsert =
+          parsedWallets.isNotEmpty ? parsedWallets : [Wallet.defaultWallet()];
+      for (final wallet in walletsToInsert) {
+        await txn.insert(
+          'wallets',
+          wallet.toDbMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      final validWalletIds = {for (final w in walletsToInsert) w.id};
+      final fallbackWalletId = walletsToInsert.first.id;
 
       for (final monster in defaultMonsters) {
         await txn.insert(
@@ -491,7 +629,14 @@ class DatabaseHelper {
           payload['transactions'] as List<dynamic>? ?? const [];
       for (final row in rawTransactions) {
         if (row is Map<String, dynamic>) {
-          final item = TransactionItem.fromMap(row);
+          final normalizedRow = Map<String, dynamic>.from(row);
+          final rawWalletId = (normalizedRow['wallet_id'] as String?)?.trim();
+          if (rawWalletId == null ||
+              rawWalletId.isEmpty ||
+              !validWalletIds.contains(rawWalletId)) {
+            normalizedRow['wallet_id'] = fallbackWalletId;
+          }
+          final item = TransactionItem.fromMap(normalizedRow);
           await txn.insert(
             'transactions',
             item.toDbMap(),

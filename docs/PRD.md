@@ -44,6 +44,7 @@
 | F4 | **Daily Mission (News)** | Online / Offline Fallback | Read up to 3 business/literacy articles/day (10s timer) for +50 Buff ATK; live search & Indonesian fallback |
 | F5 | **Account & Cloud Sync** | Offline Mock / Optional Express | Local offline mock auth & JSON snapshot Backup/Restore in Profile (ready for Express + MySQL) |
 | F6 | **Avatar Shop & Layered Hero** | Offline (SQLite) | Spend Gold in Profile on 9 equipment items (`armor`, `headgear`, `weapon`) with Bonus ATK & Shield% |
+| F7 | **Wallets (Dompet / Rekening)** | Offline (SQLite) | Manage up to 10 wallets with initial balance, icon, color, and *Saldo Utama* toggle; select source wallet when logging savings/expenses |
 
 ### Low-Fidelity Wireframes
 

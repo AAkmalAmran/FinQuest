@@ -3,6 +3,7 @@ import 'package:finquest/models/equipment_item.dart';
 import 'package:finquest/models/game_state.dart';
 import 'package:finquest/models/monster.dart';
 import 'package:finquest/models/news_article.dart';
+import 'package:finquest/models/wallet.dart';
 import 'package:finquest/providers/game_rules.dart';
 import 'package:finquest/providers/game_store.dart';
 import 'package:finquest/services/database_helper.dart';
@@ -316,6 +317,132 @@ void main() {
       expect(store.gameState.gold, 999);
       expect(store.themeMode, ThemeMode.light);
       expect(fakeDb.gameState.themeMode, 'light');
+    });
+  });
+
+  group('Wallet (Dompet / Rekening)', () {
+    test('seeds default wallet, computes dynamic balances, and allows negative balance', () async {
+      final db = FakeDatabaseHelper();
+      final store = _createStore(db: db);
+      await store.init();
+
+      expect(store.wallets.length, 1);
+      expect(store.defaultWallet.id, Wallet.defaultWalletId);
+      expect(store.balanceForWallet(Wallet.defaultWalletId), 0);
+
+      final gopay = await store.createWallet(
+        name: 'GoPay',
+        initialBalance: 50000,
+        icon: WalletIcon.ewallet,
+        color: WalletColor.teal,
+        includeInTotal: true,
+      );
+      final secret = await store.createWallet(
+        name: 'Dana Darurat',
+        initialBalance: 1000000,
+        icon: WalletIcon.savings,
+        color: WalletColor.green,
+        includeInTotal: false,
+      );
+
+      expect(store.balanceForWallet(gopay.id), 50000);
+      expect(store.balanceForWallet(secret.id), 1000000);
+      expect(store.totalMainBalance, 50000);
+
+      await store.recordSaving(
+        amount: 25000,
+        description: 'Top up tabungan',
+        walletId: gopay.id,
+      );
+      expect(store.balanceForWallet(gopay.id), 75000);
+
+      await store.recordExpense(
+        amount: 100000,
+        category: ExpenseCategory.shopping,
+        description: 'Beli kabel',
+        walletId: gopay.id,
+      );
+      expect(store.balanceForWallet(gopay.id), -25000);
+      expect(store.totalMainBalance, -25000);
+    });
+
+    test('keeps wallet balances accurate on edit, delete, undo, and wallet deletion', () async {
+      final db = FakeDatabaseHelper();
+      final store = _createStore(db: db);
+      await store.init();
+
+      final cash = await store.createWallet(
+        name: 'Tunai',
+        initialBalance: 100000,
+        icon: WalletIcon.wallet,
+        color: WalletColor.blue,
+        includeInTotal: true,
+      );
+
+      await store.recordExpense(
+        amount: 20000,
+        category: ExpenseCategory.food,
+        description: 'Sarapan',
+        walletId: cash.id,
+      );
+      expect(store.balanceForWallet(cash.id), 80000);
+
+      final tx = store.transactions.first;
+      await store.updateTransaction(
+        tx.copyWith(amount: 35000, walletId: Wallet.defaultWalletId),
+      );
+      expect(store.balanceForWallet(cash.id), 100000);
+      expect(store.balanceForWallet(Wallet.defaultWalletId), -35000);
+
+      await store.deleteTransaction(store.transactions.first);
+      expect(store.balanceForWallet(Wallet.defaultWalletId), 0);
+
+      await store.restoreTransaction(tx);
+      expect(store.balanceForWallet(cash.id), 80000);
+
+      // Deleting wallet moves its transactions to remaining wallet.
+      await store.deleteWallet(cash.id);
+      expect(store.wallets.length, 1);
+      expect(store.balanceForWallet(Wallet.defaultWalletId), -20000);
+
+      // Deleting the last remaining wallet throws.
+      await expectLater(
+        () => store.deleteWallet(Wallet.defaultWalletId),
+        throwsStateError,
+      );
+    });
+
+    test('restores legacy schema_version 2 snapshot without wallets gracefully', () async {
+      final db = FakeDatabaseHelper();
+      final store = GameStore(
+        databaseHelper: db,
+        notificationService: FakeNotificationService(),
+        tokenStorage: FakeTokenStorage('tok'),
+        authApiService: FakeAuthApiService(),
+        syncApiService: FakeSyncApiService()
+          ..payloadToRestore = {
+            'schema_version': 2,
+            'game_state': GameState.initial('2026-12-30').toJson(),
+            'transactions': [
+              {
+                'id': 'tx-legacy-1',
+                'description': 'Legacy saving',
+                'amount': 40000,
+                'type': 'saving',
+                'category': null,
+                'date': DateTime(2026, 12, 30, 8).toIso8601String(),
+                'date_key': '2026-12-30',
+              },
+            ],
+          },
+      );
+      await store.init();
+      await store.restoreFromCloud();
+
+      expect(store.wallets.length, 1);
+      expect(store.defaultWallet.id, Wallet.defaultWalletId);
+      expect(store.transactions.first.walletId, Wallet.defaultWalletId);
+      expect(store.balanceForWallet(Wallet.defaultWalletId), 40000);
     });
   });
 }

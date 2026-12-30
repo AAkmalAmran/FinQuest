@@ -8,6 +8,9 @@ final NumberFormat _rupiahFormatter = NumberFormat.currency(
 );
 
 String formatRupiah(int amount) {
+  if (amount < 0) {
+    return '-${_rupiahFormatter.format(amount.abs())}';
+  }
   return _rupiahFormatter.format(amount);
 }
 

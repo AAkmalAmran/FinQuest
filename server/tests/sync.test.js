@@ -588,4 +588,101 @@ describe('FinQuest Cloud Sync API (/api/v1/sync)', () => {
     assert.equal(restoreBRes.body.payload.game_state.hero_name, 'Hero Asli B');
     assert.equal(restoreBRes.body.payload.user_id, undefined);
   });
+
+  it('backs up and restores schema_version 3 payloads with wallets and wallet_id', async () => {
+    const payloadV3 = buildValidV2Payload({
+      schema_version: 3,
+      wallets: [
+        {
+          id: 'default_wallet',
+          name: 'Dompet Utama',
+          initial_balance: 100000,
+          icon_key: 'wallet',
+          color_key: 'blue',
+          include_in_total: true,
+          sort_order: 0,
+        },
+        {
+          id: 'ewallet-1',
+          name: 'GoPay',
+          initial_balance: 50000,
+          icon_key: 'ewallet',
+          color_key: 'teal',
+          include_in_total: true,
+          sort_order: 1,
+        },
+      ],
+      transactions: [
+        {
+          id: '550e8400-e29b-41d4-a716-446655440010',
+          description: 'Kopi sore',
+          amount: 20000,
+          type: 'expense',
+          category: 'food',
+          date: '2026-11-25T15:00:00',
+          date_key: '2026-11-25',
+          wallet_id: 'ewallet-1',
+        },
+      ],
+    });
+
+    const backupRes = await requestJson('/api/v1/sync/backup', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${userAToken}` },
+      body: JSON.stringify(payloadV3),
+    });
+    assert.equal(backupRes.status, 200);
+    assert.equal(backupRes.body.transaction_count, 1);
+
+    const restoreRes = await requestJson('/api/v1/sync/restore', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${userAToken}` },
+    });
+    assert.equal(restoreRes.status, 200);
+    assert.equal(restoreRes.body.payload.schema_version, 3);
+    assert.equal(restoreRes.body.payload.wallets.length, 2);
+    assert.equal(restoreRes.body.payload.transactions[0].wallet_id, 'ewallet-1');
+  });
+
+  it('rejects invalid schema_version 3 wallets and orphan transaction wallet_id with 422', async () => {
+    const invalidWalletPayload = buildValidV2Payload({
+      schema_version: 3,
+      wallets: [
+        {
+          id: 'w1',
+          name: '',
+          initial_balance: 1000,
+          icon_key: 'invalid_icon',
+          color_key: 'invalid_color',
+          include_in_total: 'yes',
+          sort_order: -1,
+        },
+      ],
+      transactions: [
+        {
+          id: '550e8400-e29b-41d4-a716-446655440011',
+          description: 'Makan malam',
+          amount: 30000,
+          type: 'expense',
+          category: 'food',
+          date: '2026-11-25T19:00:00',
+          date_key: '2026-11-25',
+          wallet_id: 'missing-wallet',
+        },
+      ],
+    });
+
+    const res = await requestJson('/api/v1/sync/backup', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${userAToken}` },
+      body: JSON.stringify(invalidWalletPayload),
+    });
+    assert.equal(res.status, 422);
+    assert.ok(res.body.errors['wallets[0].name']);
+    assert.ok(res.body.errors['wallets[0].icon_key']);
+    assert.ok(res.body.errors['wallets[0].color_key']);
+    assert.ok(res.body.errors['wallets[0].include_in_total']);
+    assert.ok(res.body.errors['wallets[0].sort_order']);
+    assert.ok(res.body.errors['transactions[0].wallet_id']);
+  });
 });

@@ -169,3 +169,18 @@
   - Both `ProfileScreen` and `ArenaScreen` render the hero using a circular `HeroAvatar` layered `Stack` (`body_default` → `armor` → `headgear` → `weapon`), updating immediately via `GameStore`.
   - Status `owned_items` and `equipped_*` are included in `game_state` during backup and restore (`FR13`, `FR14`).
 - **Traceability:** NFR2, NFR4, NFR7.
+
+---
+
+## 7. Wallet Management (Offline)
+
+### FR16 Manage Wallets & Select Source Wallet for Transactions
+- **Requirement:** The user SHALL create, edit, and delete up to 10 local wallets/accounts (with name, initial balance, icon, preset color, and *"Sertakan di Saldo Utama"* toggle) and select a wallet whenever logging savings or expenses.
+- **Acceptance criteria:**
+  - App seeds a default wallet (`default_wallet`, *"Dompet Utama"*, `Rp 0`) so users can log transactions immediately without setup.
+  - Wallet balances are computed dynamically as `initial_balance + SUM(saving) - SUM(expense)` so editing, deleting, or undoing transactions keeps balances accurate without drift.
+  - Logging `saving` increases the selected wallet's balance; logging `expense` decreases it (negative balances are allowed with a light warning banner in the transaction form).
+  - Deleting a wallet is blocked when only 1 wallet remains; deleting another wallet atomically moves its transactions to a remaining wallet inside `db.transaction(...)`.
+  - Total *Saldo Utama* sums only wallets where `include_in_total` is `true`.
+  - Cloud sync exports `wallets` and `transactions[].wallet_id` under `schema_version: 3`, and restores legacy `schema_version: 1`/`2` backups safely by falling back to `default_wallet`.
+- **Traceability:** NFR2, NFR4, NFR7, NFR8.

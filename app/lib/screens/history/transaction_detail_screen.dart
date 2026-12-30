@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../models/transaction_item.dart';
+import '../../models/wallet.dart';
 import '../../providers/game_store.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/responsive_body.dart';
@@ -59,6 +60,9 @@ class TransactionDetailScreen extends StatelessWidget {
         orElse: () => transaction,
       ),
     );
+    final wallet = context.select<GameStore, Wallet>(
+      (store) => store.walletById(current.walletId),
+    );
     final isSaving = current.type == TransactionType.saving;
 
     return Scaffold(
@@ -111,6 +115,11 @@ class TransactionDetailScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                     ],
+                    _DetailRow(
+                      label: 'Dompet',
+                      value: wallet.name,
+                    ),
+                    const SizedBox(height: 10),
                     _DetailRow(
                       label: 'Tanggal & Waktu',
                       value: formatDate(current.date),
