@@ -76,8 +76,8 @@ app/lib/
   providers/                game_rules.dart (pure formulas), game_store.dart (single ChangeNotifier)
   services/                 database_helper, token_storage, auth_api_service,
                             sync_api_service, news_service, notification_service
-  screens/                  splash_screen, main_navigation_screen, arena/, history/, quest/, profile/
-  widgets/                  hero_avatar.dart, hp_bar.dart, responsive_body.dart, soft_card.dart, state_view.dart
+  screens/                  main_navigation_screen, arena/, history/, quest/, profile/
+  widgets/                  hero_avatar.dart, hp_bar.dart, responsive_body.dart, skeleton_box.dart, soft_card.dart, state_view.dart
 app/test/                   game_rules_test.dart, game_store_test.dart, news_service_test.dart, quest_ui_test.dart
 server/
   database/schema.sql       MySQL DDL (users, user_backups)
@@ -100,7 +100,7 @@ Rules:
 
 ### 2.3 Connectivity Modes, Auth Scope & Team Ownership
 
-- **Offline-First Guest Mode (Default):** Launching the app displays a brief logo `SplashScreen` and transitions automatically to `MainNavigationScreen` on the `Arena` tab without requiring registration or login. Core features (`FR1`–`FR9`, `FR11` buff usage, `FR15` avatar shop) must work 100% offline.
+- **Offline-First Guest Mode (Default):** Launching the app transitions directly from the native Android launch splash to `MainNavigationScreen` on the `Arena` tab (using themed skeleton loading placeholders while async data loads) without requiring registration or login. Core features (`FR1`–`FR9`, `FR11` buff usage, `FR15` avatar shop) must work 100% offline.
 - **Optional Cloud Account (`FR12`–`FR14`):** Login and registration are optional screens pushed from `ProfileScreen`.
 - **Token handling:** Store the JWT Bearer token exclusively in `flutter_secure_storage` (`TokenStorage`). Logging out (`POST /api/v1/auth/logout`) clears the token and returns to Guest Mode while **preserving all local SQLite data**.
 - **Server authorization:** Express controllers derive `user_id` strictly from the verified JWT Bearer token in `auth.middleware.js`—never trust a `user_id` sent in request bodies or query parameters.
@@ -175,7 +175,6 @@ app/
   lib/
     core/theme/app_theme.dart       AppColors, AppTheme.light/dark, GameColors
     screens/
-      splash_screen.dart            Brief logo splash screen before MainNavigationScreen
       main_navigation_screen.dart   4-tab M3 bar + center '+' button + IndexedStack + lifecycle observer
       widgets/                      finquest_bottom_nav_bar, nav_tab_item
       arena/                        arena_screen, arena_header, arena_dialogs, monster_battle_card,
@@ -186,7 +185,7 @@ app/
       auth/                         login_screen, register_screen, widgets/
       profile/                      profile_screen,
                                     avatar_shop_sheet, budget_settings_sheet, cloud_sync_card
-    widgets/                        hero_avatar, hp_bar, responsive_body
+    widgets/                        hero_avatar, hp_bar, responsive_body, skeleton_box
 ```
 
 ### 4.2 Rules

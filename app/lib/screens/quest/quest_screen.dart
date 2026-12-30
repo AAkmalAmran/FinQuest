@@ -11,6 +11,7 @@ import '../../widgets/state_view.dart';
 import '../widgets/tab_page_header.dart';
 import 'widgets/article_reader_sheet.dart';
 import 'widgets/quest_news_list.dart';
+import 'widgets/quest_skeleton.dart';
 
 /// Quest tab displaying daily reading buff progress and financial news articles.
 class QuestScreen extends StatefulWidget {
@@ -89,6 +90,7 @@ class _QuestScreenState extends State<QuestScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isStoreLoading = context.select<GameStore, bool>((s) => s.isLoading);
     final state = context.select<GameStore, GameState>((s) => s.gameState);
     final claimsToday = context.select<GameStore, int>((s) => s.claimsTodayCount);
     final attackBuff = context.select<GameStore, int>((s) => s.gameState.attackBuff);
@@ -102,10 +104,7 @@ class _QuestScreenState extends State<QuestScreen> {
           future: _newsFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return _buildHeaderState(
-                state,
-                const AppLoadingView(message: 'Memuat berita bisnis...'),
-              );
+              return QuestSkeleton(state: isStoreLoading ? null : state);
             }
             if (snapshot.hasError || !snapshot.hasData) {
               return _buildHeaderState(

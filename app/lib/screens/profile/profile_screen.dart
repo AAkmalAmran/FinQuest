@@ -14,6 +14,7 @@ import 'widgets/equipment_shop_section.dart';
 import 'widgets/profile_budget_summary_card.dart';
 import 'widgets/profile_hero_card.dart';
 import 'widgets/profile_reminder_card.dart';
+import 'widgets/profile_skeleton.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -130,7 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Toko & Profil Pahlawan')),
       body: isLoading
-          ? const AppLoadingView(message: 'Memuat profil...')
+          ? const ProfileSkeleton()
           : error != null
               ? AppErrorView(
                   message: error,

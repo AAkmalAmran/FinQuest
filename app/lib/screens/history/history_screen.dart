@@ -8,6 +8,7 @@ import '../../widgets/responsive_body.dart';
 import '../../widgets/state_view.dart';
 import '../widgets/tab_page_header.dart';
 import 'transaction_detail_screen.dart';
+import 'widgets/history_skeleton.dart';
 import 'widgets/history_summary_card.dart';
 import 'widgets/transaction_list_tile.dart';
 
@@ -98,7 +99,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return Scaffold(
       body: SafeArea(
         child: isLoading
-            ? const AppLoadingView(message: 'Memuat riwayat...')
+            ? const HistorySkeleton()
             : error != null
                 ? AppErrorView(message: error, onRetry: () => context.read<GameStore>().init())
                 : ResponsiveBody(

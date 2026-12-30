@@ -11,6 +11,7 @@ import '../../widgets/responsive_body.dart';
 import '../../widgets/state_view.dart';
 import 'widgets/arena_dialogs.dart';
 import 'widgets/arena_header.dart';
+import 'widgets/arena_skeleton.dart';
 import 'widgets/inline_transaction_form.dart';
 import 'widgets/monster_battle_card.dart';
 
@@ -114,7 +115,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
     return Scaffold(
       body: SafeArea(
         child: isLoading
-            ? const AppLoadingView(message: 'Menyiapkan Arena...')
+            ? const ArenaSkeleton()
             : error != null
                 ? AppErrorView(message: error, onRetry: () => context.read<GameStore>().init())
                 : SingleChildScrollView(

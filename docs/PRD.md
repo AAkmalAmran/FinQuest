@@ -188,7 +188,6 @@ FinQuest/
     │   │   ├── game_rules.dart             # Pure game math & equipment stat calculations
     │   │   └── game_store.dart             # Single ChangeNotifier store
     │   ├── screens/
-    │   │   ├── splash_screen.dart          # Brief startup logo splash before MainNavigationScreen
     │   │   ├── main_navigation_screen.dart # App entry (no forced login), 4-tab bar + center '+'
     │   │   ├── widgets/
     │   │   │   ├── finquest_bottom_nav_bar.dart
@@ -232,12 +231,13 @@ FinQuest/
     │       ├── hp_bar.dart
     │       ├── soft_card.dart              # SoftCard & StatPillBadge (Clean M3)
     │       ├── responsive_body.dart
+    │       ├── skeleton_box.dart           # Shared pulsing skeleton primitives & TabHeaderSkeleton
     │       └── state_view.dart             # AppLoadingView, AppEmptyView, AppErrorView
     └── test/
         ├── game_rules_test.dart
         ├── design_system_test.dart         # WCAG contrast, formatters, Arena widgets
         ├── arena_nav_ui_test.dart          # 4-tab navbar, '+' focus, redesigned Arena
-        ├── splash_screen_test.dart         # Startup logo splash & GameStore.init() wait
+        ├── skeleton_loading_test.dart      # Direct startup & Arena/Quest/History/Profile skeletons
         └── widget_test.dart
 ```
 
