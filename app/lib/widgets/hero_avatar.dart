@@ -10,6 +10,7 @@ class HeroAvatar extends StatelessWidget {
     required this.equippedWeaponId,
     this.size = 52,
     this.backgroundColor,
+    this.showBackground = true,
   });
 
   final String? equippedArmorId;
@@ -18,12 +19,26 @@ class HeroAvatar extends StatelessWidget {
   final double size;
   final Color? backgroundColor;
 
+  /// When false, the hero is drawn without the circle or its clipping.
+  final bool showBackground;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final armor = EquipmentCatalog.findById(equippedArmorId);
     final headgear = EquipmentCatalog.findById(equippedHeadgearId);
     final weapon = EquipmentCatalog.findById(equippedWeaponId);
+
+    final layers = Stack(
+      fit: StackFit.expand,
+      children: [
+        _buildBaseBody(context),
+        if (armor != null) _buildEquipmentLayer(armor),
+        if (headgear != null) _buildEquipmentLayer(headgear),
+        if (weapon != null) _buildEquipmentLayer(weapon),
+      ],
+    );
+    if (!showBackground) return SizedBox.square(dimension: size, child: layers);
 
     return Container(
       width: size,
@@ -34,15 +49,7 @@ class HeroAvatar extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       padding: EdgeInsets.all(size * 0.06),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _buildBaseBody(context),
-          if (armor != null) _buildEquipmentLayer(armor),
-          if (headgear != null) _buildEquipmentLayer(headgear),
-          if (weapon != null) _buildEquipmentLayer(weapon),
-        ],
-      ),
+      child: layers,
     );
   }
 

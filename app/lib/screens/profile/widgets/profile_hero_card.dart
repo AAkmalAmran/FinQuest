@@ -28,51 +28,44 @@ class ProfileHeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Center(
+            child: HeroAvatar(
+              equippedArmorId: state.equippedArmor,
+              equippedHeadgearId: state.equippedHeadgear,
+              equippedWeaponId: state.equippedWeapon,
+              size: 200,
+              showBackground: false,
+            ),
+          ),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              HeroAvatar(
-                equippedArmorId: state.equippedArmor,
-                equippedHeadgearId: state.equippedHeadgear,
-                equippedWeaponId: state.equippedWeapon,
-                size: 64,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            state.heroName,
-                            style: theme.textTheme.titleMedium,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: isUpdatingName ? null : onEditName,
-                          icon: isUpdatingName
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.edit_outlined, size: 18),
-                          tooltip: 'Ubah Nama',
-                        ),
-                      ],
-                    ),
-                    Text(
-                      'Level ${state.level} • Finansial Warrior',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
+              // Balances the edit button so the name stays centered.
+              const SizedBox(width: 48),
+              Flexible(
+                child: Text(
+                  state.heroName,
+                  style: theme.textTheme.titleLarge,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              IconButton(
+                onPressed: isUpdatingName ? null : onEditName,
+                icon: isUpdatingName
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.edit_outlined, size: 18),
+                tooltip: 'Ubah Nama',
+              ),
             ],
+          ),
+          Text(
+            'Level ${state.level} • Finansial Warrior',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 14),
           Row(
