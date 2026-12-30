@@ -17,6 +17,18 @@ const VALID_CATEGORIES = [
   'other',
 ];
 const VALID_TRANSACTION_TYPES = ['saving', 'expense'];
+const VALID_WALLET_ICONS = ['wallet', 'card', 'bank', 'ewallet', 'savings'];
+const VALID_WALLET_COLORS = [
+  'blue',
+  'green',
+  'amber',
+  'pink',
+  'purple',
+  'cyan',
+  'slate',
+  'teal',
+];
+const MAX_WALLETS = 10;
 const DATE_KEY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 function isPlainObject(value) {
@@ -169,11 +181,11 @@ function validateGameState(rawGameState, schemaVersion, errors) {
     'equipped_armor',
     'equipped_weapon',
   ];
-  const isV2 = schemaVersion === 2;
+  const requiresAvatarFields = schemaVersion >= 2;
 
   for (const field of avatarSlotFields) {
     const hasField = Object.prototype.hasOwnProperty.call(rawGameState, field);
-    if (!isV2 && !hasField) {
+    if (!requiresAvatarFields && !hasField) {
       continue;
     }
 
@@ -193,7 +205,7 @@ function validateGameState(rawGameState, schemaVersion, errors) {
     rawGameState,
     'owned_items',
   );
-  if (isV2 || hasOwnedItems) {
+  if (requiresAvatarFields || hasOwnedItems) {
     if (
       !Array.isArray(rawGameState.owned_items) ||
       !rawGameState.owned_items.every(isNonEmptyString)
@@ -295,7 +307,103 @@ function validateBudgets(rawBudgets, errors) {
   return sanitizedBudgets;
 }
 
-function validateTransactions(rawTransactions, errors) {
+function validateWallets(rawWallets, errors) {
+  if (!Array.isArray(rawWallets)) {
+    addError(errors, 'wallets', 'wallets wajib berupa array.');
+    return { wallets: null, walletIds: new Set() };
+  }
+
+  if (rawWallets.length < 1 || rawWallets.length > MAX_WALLETS) {
+    addError(
+      errors,
+      'wallets',
+      `wallets wajib berisi 1 hingga ${MAX_WALLETS} dompet.`,
+    );
+  }
+
+  const walletIds = new Set();
+  const sanitizedWallets = [];
+
+  for (let i = 0; i < rawWallets.length; i += 1) {
+    const wallet = rawWallets[i];
+    if (!isPlainObject(wallet)) {
+      addError(errors, `wallets[${i}]`, 'Item dompet wajib berupa objek.');
+      continue;
+    }
+
+    const id = isNonEmptyString(wallet.id) ? wallet.id.trim() : '';
+    if (!id) {
+      addError(errors, `wallets[${i}].id`, 'ID dompet wajib diisi.');
+    } else if (walletIds.has(id)) {
+      addError(errors, `wallets[${i}].id`, 'ID dompet tidak boleh duplikat.');
+    } else {
+      walletIds.add(id);
+    }
+
+    const name = isNonEmptyString(wallet.name) ? wallet.name.trim() : '';
+    if (!name || name.length > 30) {
+      addError(
+        errors,
+        `wallets[${i}].name`,
+        'Nama dompet wajib diisi (1-30 karakter).',
+      );
+    }
+
+    if (!Number.isInteger(wallet.initial_balance)) {
+      addError(
+        errors,
+        `wallets[${i}].initial_balance`,
+        'initial_balance wajib berupa bilangan bulat.',
+      );
+    }
+
+    if (!VALID_WALLET_ICONS.includes(wallet.icon_key)) {
+      addError(errors, `wallets[${i}].icon_key`, 'icon_key dompet tidak valid.');
+    }
+
+    if (!VALID_WALLET_COLORS.includes(wallet.color_key)) {
+      addError(
+        errors,
+        `wallets[${i}].color_key`,
+        'color_key dompet tidak valid.',
+      );
+    }
+
+    if (typeof wallet.include_in_total !== 'boolean') {
+      addError(
+        errors,
+        `wallets[${i}].include_in_total`,
+        'include_in_total wajib berupa boolean.',
+      );
+    }
+
+    if (!Number.isInteger(wallet.sort_order) || wallet.sort_order < 0) {
+      addError(
+        errors,
+        `wallets[${i}].sort_order`,
+        'sort_order wajib berupa bilangan bulat >= 0.',
+      );
+    }
+
+    sanitizedWallets.push({
+      id,
+      name,
+      initial_balance: wallet.initial_balance,
+      icon_key: wallet.icon_key,
+      color_key: wallet.color_key,
+      include_in_total: wallet.include_in_total,
+      sort_order: wallet.sort_order,
+    });
+  }
+
+  return { wallets: sanitizedWallets, walletIds };
+}
+
+function validateTransactions(
+  rawTransactions,
+  errors,
+  { schemaVersion = 2, walletIds = null } = {},
+) {
   if (!Array.isArray(rawTransactions)) {
     addError(errors, 'transactions', 'transactions wajib berupa array.');
     return null;
@@ -384,7 +492,7 @@ function validateTransactions(rawTransactions, errors) {
       );
     }
 
-    sanitizedTransactions.push({
+    const sanitizedTx = {
       id,
       description,
       amount: tx.amount,
@@ -392,7 +500,32 @@ function validateTransactions(rawTransactions, errors) {
       category: normalizedCategory,
       date,
       date_key: tx.date_key,
-    });
+    };
+
+    if (schemaVersion >= 3) {
+      const walletId = isNonEmptyString(tx.wallet_id)
+        ? tx.wallet_id.trim()
+        : '';
+      if (!walletId) {
+        addError(
+          errors,
+          `transactions[${i}].wallet_id`,
+          'wallet_id transaksi wajib diisi.',
+        );
+      } else if (walletIds && !walletIds.has(walletId)) {
+        addError(
+          errors,
+          `transactions[${i}].wallet_id`,
+          'wallet_id transaksi tidak ditemukan pada daftar dompet.',
+        );
+      } else {
+        sanitizedTx.wallet_id = walletId;
+      }
+    } else if (isNonEmptyString(tx.wallet_id)) {
+      sanitizedTx.wallet_id = tx.wallet_id.trim();
+    }
+
+    sanitizedTransactions.push(sanitizedTx);
   }
 
   return sanitizedTransactions;
@@ -457,14 +590,28 @@ function validateBackupPayload(body) {
   }
 
   const schemaVersion = body.schema_version;
-  if (schemaVersion !== 1 && schemaVersion !== 2) {
-    addError(errors, 'schema_version', 'schema_version harus bernilai 1 atau 2.');
+  if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== 3) {
+    addError(
+      errors,
+      'schema_version',
+      'schema_version harus bernilai 1, 2, atau 3.',
+    );
   }
 
   const gameState = validateGameState(body.game_state, schemaVersion, errors);
   const monsters = validateMonsters(body.monsters, errors);
   const budgets = validateBudgets(body.budgets, errors);
-  const transactions = validateTransactions(body.transactions, errors);
+  let wallets = null;
+  let walletIds = null;
+  if (schemaVersion === 3) {
+    const walletResult = validateWallets(body.wallets, errors);
+    wallets = walletResult.wallets;
+    walletIds = walletResult.walletIds;
+  }
+  const transactions = validateTransactions(body.transactions, errors, {
+    schemaVersion,
+    walletIds,
+  });
   const claimedArticles = validateClaimedArticles(
     body.claimed_articles,
     errors,
@@ -474,16 +621,21 @@ function validateBackupPayload(body) {
     return { errors, sanitizedPayload: null, transactionCount: 0 };
   }
 
+  const sanitizedPayload = {
+    schema_version: schemaVersion,
+    game_state: gameState,
+    monsters,
+    budgets,
+    transactions,
+    claimed_articles: claimedArticles,
+  };
+  if (schemaVersion === 3) {
+    sanitizedPayload.wallets = wallets;
+  }
+
   return {
     errors,
-    sanitizedPayload: {
-      schema_version: schemaVersion,
-      game_state: gameState,
-      monsters,
-      budgets,
-      transactions,
-      claimed_articles: claimedArticles,
-    },
+    sanitizedPayload,
     transactionCount: transactions.length,
   };
 }

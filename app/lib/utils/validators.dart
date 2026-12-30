@@ -1,3 +1,5 @@
+import 'rupiah_input_formatter.dart';
+
 class Validators {
   static String? validateAmount(String? value) {
     final trimmed = value?.trim() ?? '';
@@ -56,6 +58,32 @@ class Validators {
   static String? validatePassword(String? value) {
     if (value == null || value.length < 6) {
       return 'Kata sandi minimal 6 karakter.';
+    }
+    return null;
+  }
+
+  static String? validateWalletName(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Nama dompet wajib diisi.';
+    }
+    if (trimmed.length > 30) {
+      return 'Nama dompet maksimal 30 karakter.';
+    }
+    return null;
+  }
+
+  static String? validateInitialBalance(String? value) {
+    final digits = stripRupiahDigits(value ?? '');
+    if (digits.isEmpty) {
+      return null;
+    }
+    if (digits.length > 12) {
+      return 'Saldo awal maksimal 12 digit.';
+    }
+    final parsed = int.tryParse(digits);
+    if (parsed == null || parsed < 0) {
+      return 'Saldo awal harus berupa angka bulat >= 0.';
     }
     return null;
   }

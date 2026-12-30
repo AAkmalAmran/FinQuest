@@ -9,11 +9,13 @@ class TransactionListTile extends StatelessWidget {
   const TransactionListTile({
     super.key,
     required this.transaction,
+    required this.walletName,
     required this.onTap,
     required this.onDelete,
   });
 
   final TransactionItem transaction;
+  final String walletName;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
@@ -59,7 +61,7 @@ class TransactionListTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${isSaving ? "Tabungan" : "Pengeluaran • ${transaction.category?.label ?? "-"}"} • ${formatDate(transaction.date)}',
+                    '${isSaving ? "Tabungan" : (transaction.category?.label ?? "Pengeluaran")} • $walletName • ${formatDate(transaction.date)}',
                     style: theme.textTheme.bodySmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

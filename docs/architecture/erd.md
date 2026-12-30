@@ -8,7 +8,7 @@ FinQuest uses **two separate databases** with distinct roles:
 
 ## Part A: Local SQLite Database (`finquest.db`)
 
-- **Engine:** SQLite via `sqflite` (`version: 3`, with `PRAGMA foreign_keys = ON`).
+- **Engine:** SQLite via `sqflite` (`version: 4`, with `PRAGMA foreign_keys = ON`).
 - **Money:** Stored as `INTEGER` (whole Rupiah).
 - **Dates:** ISO-8601 strings (`date`) plus indexed local day key `yyyy-MM-dd` (`date_key`) for fast daily budget aggregation.
 
@@ -50,6 +50,16 @@ erDiagram
         integer daily_limit "CHECK (daily_limit >= 1000)"
     }
 
+    WALLETS {
+        text id PK "default_wallet or UUID v4"
+        text name "1-30 chars"
+        integer initial_balance "Default 0 (whole Rupiah)"
+        text icon_key "wallet | card | bank | ewallet | savings"
+        text color_key "blue | green | amber | pink | purple | cyan | slate | teal"
+        integer include_in_total "0 or 1, default 1"
+        integer sort_order "Default 0"
+    }
+
     TRANSACTIONS {
         text id PK "UUID v4 string"
         text description "Max 100 chars"
@@ -58,6 +68,7 @@ erDiagram
         text category FK "NULL for saving; required for expense"
         text date "ISO-8601 local timestamp"
         text date_key "yyyy-MM-dd"
+        text wallet_id FK "Default 'default_wallet'"
     }
 
     CLAIMED_ARTICLES {
@@ -67,6 +78,7 @@ erDiagram
 
     MONSTERS ||--o| GAME_STATE : "active target"
     BUDGETS |o--o{ TRANSACTIONS : "categorizes expenses"
+    WALLETS ||--o{ TRANSACTIONS : "tracks balance source"
 ```
 
 ### Relationship & Design Notes
@@ -85,6 +97,8 @@ erDiagram
 | `transactions` | `CHECK ((type = 'expense' AND category IS NOT NULL) OR (type = 'saving' AND category IS NULL))` | Matches `TransactionRecord` Dart invariant |
 | `transactions` | `INDEX idx_transactions_daily ON transactions(date_key, category)` | Fast `SUM(amount)` for today's budget bars & overage check |
 | `transactions` | `INDEX idx_transactions_date ON transactions(date DESC)` | Fast latest-100 History query |
+| `transactions` | `INDEX idx_transactions_wallet ON transactions(wallet_id)` | Fast dynamic wallet balance aggregation |
+| `transactions` | `FOREIGN KEY (wallet_id) REFERENCES wallets(id)` | Ensures every transaction points to an existing wallet |
 
 ---
 
@@ -131,3 +145,5 @@ erDiagram
 | `monsters.id` | `kopi` | Monster Kopi Susu Mahal (300 HP) |
 | | `belanja` | Monster Belanja Impulsif (800 HP) |
 | | `sushi` | Monster Sushi Mewah (1500 HP) |
+| `wallets.icon_key` | `wallet`, `card`, `bank`, `ewallet`, `savings` | Dompet, Kartu, Bank, E-Wallet, Tabungan |
+| `wallets.color_key` | `blue`, `green`, `amber`, `pink`, `purple`, `cyan`, `slate`, `teal` | Preset kartu dompet (WCAG >= 4.5:1) |

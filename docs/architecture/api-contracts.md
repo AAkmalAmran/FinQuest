@@ -74,7 +74,7 @@ Response (`200 OK`): Same structure as register. Invalid credentials return `401
 Request:
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "game_state": {
     "hero_name": "Pahlawan Hemat",
     "gold": 120,
@@ -105,6 +105,17 @@ Request:
     "shopping": 50000,
     "other": 30000
   },
+  "wallets": [
+    {
+      "id": "default_wallet",
+      "name": "Dompet Utama",
+      "initial_balance": 0,
+      "icon_key": "wallet",
+      "color_key": "blue",
+      "include_in_total": true,
+      "sort_order": 0
+    }
+  ],
   "transactions": [
     {
       "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -113,7 +124,8 @@ Request:
       "type": "expense",
       "category": "food",
       "date": "2026-11-25T12:30:00",
-      "date_key": "2026-11-25"
+      "date_key": "2026-11-25",
+      "wallet_id": "default_wallet"
     }
   ],
   "claimed_articles": [
@@ -136,10 +148,11 @@ Response (`200 OK`):
 {
   "backed_up_at": "2026-11-25T13:00:00+07:00",
   "payload": {
-    "schema_version": 2,
+    "schema_version": 3,
     "game_state": { "...": "..." },
     "monsters": [ "..." ],
     "budgets": { "...": "..." },
+    "wallets": [ "..." ],
     "transactions": [ "..." ],
     "claimed_articles": [ "..." ]
   }
@@ -147,7 +160,10 @@ Response (`200 OK`):
 ```
 If no backup exists yet: `404 Not Found` with `{ "message": "Belum ada cadangan di server." }`.
 
-**Backward Compatibility Rule:** When `DatabaseHelper.importBackup()` restores an older `schema_version: 1` snapshot missing avatar fields, it MUST fall back to `equipped_hair = 'hair_default'`, `equipped_headgear = null`, `equipped_armor = null`, `equipped_weapon = null`, and `owned_items = ['hair_default']`.
+**Backward Compatibility Rule:**
+- Express accepts `schema_version` `1`, `2`, and `3`.
+- When `DatabaseHelper.importSnapshot()` restores an older `schema_version: 1` snapshot missing avatar fields, it falls back to starter avatar defaults.
+- When restoring `schema_version: 1` or `2` snapshots missing `wallets` / `wallet_id`, it seeds `default_wallet` (*"Dompet Utama"*) and assigns imported transactions to it.
 
 **Security Rule:** Server MUST derive `user_id` strictly from the verified JWT Bearer token—never from request body fields.
 

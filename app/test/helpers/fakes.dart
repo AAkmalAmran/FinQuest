@@ -4,6 +4,7 @@ import 'package:finquest/models/game_state.dart';
 import 'package:finquest/models/monster.dart';
 import 'package:finquest/models/transaction_item.dart';
 import 'package:finquest/models/user_session.dart';
+import 'package:finquest/models/wallet.dart';
 import 'package:finquest/services/auth_api_service.dart';
 import 'package:finquest/services/database_helper.dart';
 import 'package:finquest/services/notification_service.dart';
@@ -17,6 +18,7 @@ class FakeDatabaseHelper implements DatabaseHelper {
     GameState? initialGameState,
     List<Monster>? initialMonsters,
     List<Budget>? initialBudgets,
+    List<Wallet>? initialWallets,
     List<TransactionItem>? initialTransactions,
     List<ClaimedArticle>? initialClaimedArticles,
   })  : gameState = initialGameState ?? GameState.initial(todayKey()),
@@ -30,6 +32,9 @@ class FakeDatabaseHelper implements DatabaseHelper {
                   Budget(category: c, dailyLimit: c.defaultLimit),
               ],
         ),
+        wallets = List<Wallet>.from(
+          initialWallets ?? [Wallet.defaultWallet()],
+        ),
         transactions = List<TransactionItem>.from(
           initialTransactions ?? const <TransactionItem>[],
         ),
@@ -40,6 +45,7 @@ class FakeDatabaseHelper implements DatabaseHelper {
   GameState gameState;
   List<Monster> monsters;
   List<Budget> budgets;
+  List<Wallet> wallets;
   List<TransactionItem> transactions;
   List<ClaimedArticle> claimedArticles;
 
@@ -63,6 +69,60 @@ class FakeDatabaseHelper implements DatabaseHelper {
 
   @override
   Future<List<Budget>> loadBudgets() async => List<Budget>.from(budgets);
+
+  @override
+  Future<List<Wallet>> loadWallets() async {
+    final copy = List<Wallet>.from(wallets)
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    if (copy.isEmpty) {
+      return [Wallet.defaultWallet()];
+    }
+    return copy;
+  }
+
+  @override
+  Future<Map<String, int>> loadWalletBalances() async {
+    final map = <String, int>{
+      for (final wallet in wallets) wallet.id: wallet.initialBalance,
+    };
+    for (final tx in transactions) {
+      if (!map.containsKey(tx.walletId)) continue;
+      if (tx.type == TransactionType.saving) {
+        map[tx.walletId] = map[tx.walletId]! + tx.amount;
+      } else {
+        map[tx.walletId] = map[tx.walletId]! - tx.amount;
+      }
+    }
+    return map;
+  }
+
+  @override
+  Future<void> insertWallet(Wallet wallet) async {
+    wallets = [...wallets, wallet];
+  }
+
+  @override
+  Future<void> updateWallet(Wallet wallet) async {
+    wallets = [
+      for (final w in wallets)
+        if (w.id == wallet.id) wallet else w,
+    ];
+  }
+
+  @override
+  Future<void> deleteWallet(
+    String walletId, {
+    required String fallbackWalletId,
+  }) async {
+    transactions = [
+      for (final tx in transactions)
+        if (tx.walletId == walletId)
+          tx.copyWith(walletId: fallbackWalletId)
+        else
+          tx,
+    ];
+    wallets = wallets.where((w) => w.id != walletId).toList();
+  }
 
   @override
   Future<List<TransactionItem>> loadRecentTransactions({int limit = 100}) async {
@@ -190,13 +250,14 @@ class FakeDatabaseHelper implements DatabaseHelper {
   @override
   Future<Map<String, dynamic>> exportSnapshot() async {
     return {
-      'schema_version': 2,
+      'schema_version': 3,
       'exported_at': DateTime.now().toIso8601String(),
       'game_state': gameState.toJson(),
       'monsters': monsters.map((m) => m.toSyncJson()).toList(),
       'budgets': {
         for (final b in budgets) b.category.key: b.dailyLimit,
       },
+      'wallets': wallets.map((w) => w.toSyncJson()).toList(),
       'transactions': transactions.map((t) => t.toDbMap()).toList(),
       'claimed_articles': claimedArticles.map((a) => a.toDbMap()).toList(),
     };
@@ -204,11 +265,40 @@ class FakeDatabaseHelper implements DatabaseHelper {
 
   @override
   Future<void> importSnapshot(Map<String, dynamic> payload) async {
+    final rawWallets = payload['wallets'] as List<dynamic>? ?? const [];
+    final parsedWallets = <Wallet>[];
+    for (final item in rawWallets) {
+      if (item is Map<String, dynamic>) {
+        parsedWallets.add(Wallet.fromMap(item));
+      }
+    }
+    wallets = parsedWallets.isNotEmpty ? parsedWallets : [Wallet.defaultWallet()];
+    final validWalletIds = {for (final w in wallets) w.id};
+    final fallbackWalletId = wallets.first.id;
+
     final rawState = Map<String, dynamic>.from(
       payload['game_state'] as Map<String, dynamic>,
     );
     rawState['theme_mode'] = gameState.themeMode;
     gameState = GameState.fromMap(rawState);
+
+    if (payload.containsKey('transactions')) {
+      final rawTx = payload['transactions'] as List<dynamic>? ?? const [];
+      transactions = [
+        for (final row in rawTx)
+          if (row is Map<String, dynamic>)
+            TransactionItem.fromMap({
+              ...row,
+              'wallet_id': (() {
+                final raw = (row['wallet_id'] as String?)?.trim();
+                if (raw == null || raw.isEmpty || !validWalletIds.contains(raw)) {
+                  return fallbackWalletId;
+                }
+                return raw;
+              })(),
+            }),
+      ];
+    }
   }
 
   @override

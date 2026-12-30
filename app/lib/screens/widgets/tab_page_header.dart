@@ -9,9 +9,10 @@ import '../../widgets/soft_card.dart';
 import '../profile/widgets/avatar_shop_sheet.dart';
 import '../profile/widgets/budget_settings_sheet.dart';
 import '../settings/settings_screen.dart';
+import '../wallet/wallet_list_screen.dart';
 import 'origin_aware_menu.dart';
 
-enum _HeaderMenuAction { shop, budget, settings }
+enum _HeaderMenuAction { wallet, shop, budget, settings }
 
 class TabPageHeader extends StatelessWidget {
   const TabPageHeader({
@@ -37,6 +38,7 @@ class TabPageHeader extends StatelessWidget {
       context: buttonContext,
       anchorRect: rect,
       items: const [
+        OriginAwareMenuItem(value: _HeaderMenuAction.wallet, label: 'Dompet', icon: Icons.account_balance_wallet_outlined),
         OriginAwareMenuItem(value: _HeaderMenuAction.shop, label: 'Toko', icon: Icons.storefront_outlined),
         OriginAwareMenuItem(value: _HeaderMenuAction.budget, label: 'Atur Batas', icon: Icons.tune_rounded),
         OriginAwareMenuItem(value: _HeaderMenuAction.settings, label: 'Pengaturan', icon: Icons.settings_outlined),
@@ -46,6 +48,10 @@ class TabPageHeader extends StatelessWidget {
     if (!buttonContext.mounted || action == null) return;
 
     switch (action) {
+      case _HeaderMenuAction.wallet:
+        await Navigator.of(buttonContext).push<void>(
+          MaterialPageRoute<void>(builder: (_) => const WalletListScreen()),
+        );
       case _HeaderMenuAction.shop:
         await showAvatarShopSheet(buttonContext);
       case _HeaderMenuAction.budget:

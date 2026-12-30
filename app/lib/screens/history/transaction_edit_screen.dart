@@ -4,11 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../models/budget.dart';
 import '../../models/transaction_item.dart';
+import '../../models/wallet.dart';
 import '../../providers/game_rules.dart';
 import '../../providers/game_store.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
 import '../../widgets/responsive_body.dart';
+import '../arena/widgets/transaction_form_parts.dart';
+import '../wallet/widgets/wallet_picker_sheet.dart';
 
 class TransactionEditScreen extends StatefulWidget {
   const TransactionEditScreen({
@@ -27,6 +30,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
   late final TextEditingController _amountController;
   late final TextEditingController _descController;
   ExpenseCategory? _category;
+  late String _walletId;
   bool _isSaving = false;
 
   @override
@@ -39,6 +43,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
       text: widget.transaction.description,
     );
     _category = widget.transaction.category;
+    _walletId = widget.transaction.walletId;
   }
 
   @override
@@ -64,6 +69,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
       amount: amount,
       description: desc,
       category: isExpense ? (_category ?? ExpenseCategory.other) : null,
+      walletId: _walletId,
     );
 
     await context.read<GameStore>().updateTransaction(updated);
@@ -79,6 +85,8 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isExpense = widget.transaction.type == TransactionType.expense;
+    final wallet = context.select<GameStore, Wallet>((s) => s.walletById(_walletId));
+    final walletBalance = context.select<GameStore, int>((s) => s.balanceForWallet(wallet.id));
 
     return Scaffold(
       appBar: AppBar(
@@ -132,6 +140,27 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Tanggal & Waktu (Tetap)',
                   ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Dompet / Rekening',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                WalletSelectorRow(
+                  wallet: wallet,
+                  balance: walletBalance,
+                  onTap: () async {
+                    final picked = await showWalletPickerSheet(
+                      context,
+                      selectedWalletId: wallet.id,
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => _walletId = picked.id);
+                    }
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

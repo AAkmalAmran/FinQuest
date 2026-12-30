@@ -11,6 +11,7 @@ import '../models/monster.dart';
 import '../models/news_article.dart';
 import '../models/transaction_item.dart';
 import '../models/user_session.dart';
+import '../models/wallet.dart';
 import '../services/auth_api_service.dart';
 import '../services/database_helper.dart';
 import '../services/notification_service.dart';
@@ -44,6 +45,8 @@ class GameStore extends ChangeNotifier {
   GameState _gameState = GameState.initial(todayKey());
   List<Monster> _monsters = const [];
   List<Budget> _budgets = const [];
+  List<Wallet> _wallets = const [];
+  Map<String, int> _walletBalances = const {};
   List<TransactionItem> _transactions = const [];
   List<ClaimedArticle> _claimedArticles = const [];
   Map<ExpenseCategory, int> _todaySpentByCategory = {
@@ -58,7 +61,31 @@ class GameStore extends ChangeNotifier {
   GameState get gameState => _gameState;
   List<Monster> get monsters => _monsters;
   List<Budget> get budgets => _budgets;
+  List<Wallet> get wallets => _wallets;
+  Map<String, int> get walletBalances => _walletBalances;
   List<TransactionItem> get transactions => _transactions;
+
+  Wallet get defaultWallet =>
+      _wallets.isNotEmpty ? _wallets.first : Wallet.defaultWallet();
+
+  Wallet walletById(String id) {
+    for (final wallet in _wallets) {
+      if (wallet.id == id) return wallet;
+    }
+    return defaultWallet;
+  }
+
+  int balanceForWallet(String id) => _walletBalances[id] ?? 0;
+
+  int get totalMainBalance {
+    var total = 0;
+    for (final wallet in _wallets) {
+      if (wallet.includeInTotal) {
+        total += balanceForWallet(wallet.id);
+      }
+    }
+    return total;
+  }
   List<ClaimedArticle> get claimedArticles => _claimedArticles;
   Map<ExpenseCategory, int> get todaySpentByCategory => _todaySpentByCategory;
   int get totalSaving => _totalSaving;
@@ -139,6 +166,11 @@ class GameStore extends ChangeNotifier {
     _gameState = await _db.loadGameState();
     _monsters = List.unmodifiable(await _db.loadMonsters());
     _budgets = List.unmodifiable(await _db.loadBudgets());
+    final loadedWallets = await _db.loadWallets();
+    _wallets = List.unmodifiable(
+      loadedWallets.isNotEmpty ? loadedWallets : [Wallet.defaultWallet()],
+    );
+    _walletBalances = Map.unmodifiable(await _db.loadWalletBalances());
     _transactions = List.unmodifiable(await _db.loadRecentTransactions());
     _claimedArticles = List.unmodifiable(await _db.loadClaimedArticles());
     _todaySpentByCategory = Map.unmodifiable(
@@ -184,6 +216,7 @@ class GameStore extends ChangeNotifier {
   Future<SavingResult> recordSaving({
     required int amount,
     required String description,
+    String? walletId,
   }) async {
     if (amount <= 0) {
       throw ArgumentError.value(
@@ -197,6 +230,7 @@ class GameStore extends ChangeNotifier {
     final cleanDesc = description.trim().isEmpty
         ? 'Tabungan'
         : description.trim();
+    final resolvedWalletId = walletById(walletId ?? defaultWallet.id).id;
     final now = DateTime.now();
     final tx = TransactionItem(
       id: _generateUuidV4(),
@@ -206,6 +240,7 @@ class GameStore extends ChangeNotifier {
       category: null,
       date: now,
       dateKey: dateKey(now),
+      walletId: resolvedWalletId,
     );
 
     final isComplete = _gameState.isAdventureComplete;
@@ -288,6 +323,7 @@ class GameStore extends ChangeNotifier {
       ]);
     }
     _transactions = List.unmodifiable([tx, ..._transactions].take(100));
+    _walletBalances = Map.unmodifiable(await _db.loadWalletBalances());
     _totalSaving += amount;
     notifyListeners();
 
@@ -307,6 +343,7 @@ class GameStore extends ChangeNotifier {
     required int amount,
     required ExpenseCategory category,
     required String description,
+    String? walletId,
   }) async {
     if (amount <= 0) {
       throw ArgumentError.value(
@@ -320,6 +357,7 @@ class GameStore extends ChangeNotifier {
     final cleanDesc = description.trim().isEmpty
         ? category.label
         : description.trim();
+    final resolvedWalletId = walletById(walletId ?? defaultWallet.id).id;
     final now = DateTime.now();
     final tx = TransactionItem(
       id: _generateUuidV4(),
@@ -329,6 +367,7 @@ class GameStore extends ChangeNotifier {
       category: category,
       date: now,
       dateKey: dateKey(now),
+      walletId: resolvedWalletId,
     );
 
     final limit = budgetLimitFor(category);
@@ -395,6 +434,7 @@ class GameStore extends ChangeNotifier {
       ..._todaySpentByCategory,
       category: spentBefore + amount,
     });
+    _walletBalances = Map.unmodifiable(await _db.loadWalletBalances());
     _totalExpense += amount;
     notifyListeners();
 
@@ -471,12 +511,75 @@ class GameStore extends ChangeNotifier {
 
   Future<void> _reloadSummaryMetrics() async {
     _transactions = List.unmodifiable(await _db.loadRecentTransactions());
+    _walletBalances = Map.unmodifiable(await _db.loadWalletBalances());
     _todaySpentByCategory = Map.unmodifiable(
       await _db.loadTodaySpentByCategory(todayKey()),
     );
     final totals = await _db.loadTotals();
     _totalSaving = totals.totalSaving;
     _totalExpense = totals.totalExpense;
+  }
+
+  Future<Wallet> createWallet({
+    required String name,
+    required int initialBalance,
+    required WalletIcon icon,
+    required WalletColor color,
+    required bool includeInTotal,
+  }) async {
+    if (_wallets.length >= Wallet.maxWallets) {
+      throw StateError('Maksimal ${Wallet.maxWallets} dompet.');
+    }
+    final cleanName = name.trim();
+    if (cleanName.isEmpty || cleanName.length > 30) {
+      throw ArgumentError.value(name, 'name', 'Nama dompet 1-30 karakter.');
+    }
+    if (initialBalance < 0) {
+      throw ArgumentError.value(
+        initialBalance,
+        'initialBalance',
+        'Saldo awal tidak boleh negatif.',
+      );
+    }
+    final nextSortOrder = _wallets.isEmpty
+        ? 0
+        : _wallets.map((w) => w.sortOrder).reduce(max) + 1;
+    final wallet = Wallet(
+      id: _generateUuidV4(),
+      name: cleanName,
+      initialBalance: initialBalance,
+      icon: icon,
+      color: color,
+      includeInTotal: includeInTotal,
+      sortOrder: nextSortOrder,
+    );
+    await _db.insertWallet(wallet);
+    _wallets = List.unmodifiable(await _db.loadWallets());
+    _walletBalances = Map.unmodifiable(await _db.loadWalletBalances());
+    notifyListeners();
+    return wallet;
+  }
+
+  Future<void> updateWallet(Wallet wallet) async {
+    await _db.updateWallet(wallet);
+    _wallets = List.unmodifiable(await _db.loadWallets());
+    _walletBalances = Map.unmodifiable(await _db.loadWalletBalances());
+    notifyListeners();
+  }
+
+  Future<void> deleteWallet(String walletId) async {
+    if (_wallets.length <= 1) {
+      throw StateError('Minimal harus ada 1 dompet.');
+    }
+    final fallback = _wallets.firstWhere(
+      (w) => w.id != walletId,
+      orElse: () => defaultWallet,
+    );
+    await _db.deleteWallet(walletId, fallbackWalletId: fallback.id);
+    _wallets = List.unmodifiable(await _db.loadWallets());
+    _transactions = List.unmodifiable(await _db.loadRecentTransactions());
+    _walletBalances = Map.unmodifiable(await _db.loadWalletBalances());
+    notifyListeners();
   }
 
   Future<ArticleClaimResult> claimArticle(NewsArticle article) async {

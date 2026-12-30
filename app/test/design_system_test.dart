@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:finquest/core/theme/app_theme.dart';
 import 'package:finquest/models/game_state.dart';
 import 'package:finquest/models/monster.dart';
+import 'package:finquest/models/wallet.dart';
 import 'package:finquest/screens/arena/widgets/monster_battle_card.dart';
 import 'package:finquest/screens/arena/widgets/transaction_form_parts.dart';
 import 'package:finquest/utils/formatters.dart';
@@ -80,6 +81,22 @@ void main() {
             reason: '$name contrast too low',
           );
         });
+        for (final walletColor in WalletColor.values) {
+          final palette = AppColors.walletPalette(
+            walletColor,
+            entry.value.brightness,
+          );
+          expect(
+            _contrast(palette.foreground, palette.fill),
+            greaterThanOrEqualTo(4.5),
+            reason: 'wallet ${walletColor.key} fill contrast too low',
+          );
+          expect(
+            _contrast(palette.foreground, palette.fillEnd),
+            greaterThanOrEqualTo(4.5),
+            reason: 'wallet ${walletColor.key} fillEnd contrast too low',
+          );
+        }
       });
     }
   });
@@ -87,6 +104,7 @@ void main() {
   group('formatters & validators (NFR8)', () {
     test('formatRupiah uses id_ID integer Rupiah', () {
       expect(formatRupiah(50000), 'Rp 50.000');
+      expect(formatRupiah(-50000), '-Rp 50.000');
       expect(formatRupiah(0), 'Rp 0');
       expect(formatRupiah(1250000), 'Rp 1.250.000');
     });

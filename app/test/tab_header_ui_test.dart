@@ -136,6 +136,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
+        expect(find.text('Dompet'), findsOneWidget);
         expect(find.text('Toko'), findsOneWidget);
         expect(find.text('Atur Batas'), findsOneWidget);
         expect(find.text('Pengaturan'), findsOneWidget);

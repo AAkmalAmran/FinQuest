@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../models/budget.dart';
+import '../../../models/wallet.dart';
 import '../../../providers/game_store.dart';
 import '../../../utils/formatters.dart';
 
@@ -85,21 +86,24 @@ class TransactionPreviewBanner extends StatelessWidget {
     required this.isSaving,
     required this.hpLost,
     required this.text,
+    this.isWarning = false,
     super.key,
   });
 
   final bool isSaving;
   final int hpLost;
   final String text;
+  final bool isWarning;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final game = theme.extension<GameColors>()!;
-    final bg = isSaving ? game.buffBadgeFill : (hpLost > 0 ? scheme.errorContainer : game.surfaceInput);
-    final fg = isSaving ? game.buffBadgeText : (hpLost > 0 ? scheme.onErrorContainer : scheme.onSurfaceVariant);
-    final icon = isSaving ? Icons.auto_awesome : (hpLost > 0 ? Icons.warning_amber_rounded : Icons.account_balance_wallet_outlined);
+    final showAlert = !isSaving && (hpLost > 0 || isWarning);
+    final bg = isSaving ? game.buffBadgeFill : (showAlert ? scheme.errorContainer : game.surfaceInput);
+    final fg = isSaving ? game.buffBadgeText : (showAlert ? scheme.onErrorContainer : scheme.onSurfaceVariant);
+    final icon = isSaving ? Icons.auto_awesome : (showAlert ? Icons.warning_amber_rounded : Icons.account_balance_wallet_outlined);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -112,6 +116,70 @@ class TransactionPreviewBanner extends StatelessWidget {
             child: Text(text, style: tabularStyle(theme.textTheme.bodySmall?.copyWith(color: fg, fontWeight: FontWeight.w600))),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class WalletSelectorRow extends StatelessWidget {
+  const WalletSelectorRow({
+    required this.wallet,
+    required this.balance,
+    required this.onTap,
+    super.key,
+  });
+
+  final Wallet wallet;
+  final int balance;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final game = theme.extension<GameColors>()!;
+    final palette = AppColors.walletPalette(wallet.color, theme.brightness);
+
+    return Material(
+      color: game.surfaceInput,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 14,
+                backgroundColor: palette.fill,
+                foregroundColor: palette.foreground,
+                child: Icon(wallet.icon.icon, size: 15),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  wallet.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                formatRupiah(balance),
+                style: tabularStyle(
+                  theme.textTheme.bodySmall?.copyWith(
+                    color: balance < 0 ? game.monsterHpText : scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.expand_more, size: 18, color: scheme.onSurfaceVariant),
+            ],
+          ),
+        ),
       ),
     );
   }

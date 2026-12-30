@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/game_state.dart';
 import '../../models/transaction_item.dart';
+import '../../models/wallet.dart';
 import '../../providers/game_store.dart';
 import '../../widgets/responsive_body.dart';
 import '../../widgets/state_view.dart';
@@ -83,8 +84,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final error = context.select<GameStore, String?>((s) => s.errorMessage);
     final state = context.select<GameStore, GameState>((s) => s.gameState);
     final rawTransactions = context.select<GameStore, List<TransactionItem>>((s) => s.transactions);
+    final wallets = context.select<GameStore, List<Wallet>>((s) => s.wallets);
     final totalSaving = context.select<GameStore, int>((s) => s.totalSaving);
     final totalExpense = context.select<GameStore, int>((s) => s.totalExpense);
+    final walletNameById = {for (final w in wallets) w.id: w.name};
+    final fallbackWalletName = wallets.isNotEmpty ? wallets.first.name : Wallet.defaultWallet().name;
 
     final recent = List<TransactionItem>.of(rawTransactions)..sort((a, b) => b.date.compareTo(a.date));
     final latest100 = recent.take(100).toList(growable: false);
@@ -143,6 +147,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                       padding: const EdgeInsets.only(bottom: 10),
                                       child: TransactionListTile(
                                         transaction: tx,
+                                        walletName: walletNameById[tx.walletId] ?? fallbackWalletName,
                                         onTap: () => _openDetail(tx),
                                         onDelete: () => _confirmAndDelete(tx),
                                       ),
