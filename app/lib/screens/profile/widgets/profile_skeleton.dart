@@ -23,29 +23,28 @@ class ProfileSkeleton extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        SkeletonBox(width: 56, height: 56, isCircle: true),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SkeletonBox(
-                                width: 144,
-                                height: 18,
-                                borderRadius: 8,
-                              ),
-                              SizedBox(height: 6),
-                              SkeletonBox(
-                                width: 92,
-                                height: 13,
-                                borderRadius: 6,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    Center(
+                      child: SkeletonBox(
+                        width: 120,
+                        height: 200,
+                        borderRadius: 60,
+                      ),
+                    ),
+                    SizedBox(height: 14),
+                    Center(
+                      child: SkeletonBox(
+                        width: 144,
+                        height: 18,
+                        borderRadius: 8,
+                      ),
+                    ),
+                    SizedBox(height: 6),
+                    Center(
+                      child: SkeletonBox(
+                        width: 92,
+                        height: 13,
+                        borderRadius: 6,
+                      ),
                     ),
                     SizedBox(height: 16),
                     SkeletonBox(height: 12, borderRadius: 999),
