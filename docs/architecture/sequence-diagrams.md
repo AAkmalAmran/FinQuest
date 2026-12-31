@@ -85,16 +85,20 @@ sequenceDiagram
     participant DB as SQLite
 
     Quest->>News: fetchFinancialNews() (cached in initState)
-    News-->>Quest: List<Article> (or NewsException if offline)
+    News-->>Quest: NewsFetchResult (daily FinQuest edition, or NewsAPI when a key is set)
     U->>Quest: Tap NewsCard
-    Quest->>Sheet: Open modal sheet & start 10s countdown
-    U->>Sheet: Wait 10s & tap "Klaim Buff"
+    Quest->>Sheet: Open modal sheet & track scroll progress
+    U->>Sheet: Scroll to the end & tap "Klaim Buff"
     Sheet->>Store: claimArticle(article)
-    Store->>Store: Validate URL not claimed, claimsToday < 3, buff < 150
-    Store->>DB: BEGIN transaction (INSERT claimed_articles, UPDATE attack_buff += 50) COMMIT
+    Store->>Store: Validate URL not claimed, claimsToday < 3
+    Store->>Store: Compute buff (cap 150, else +15 Gold), EXP, streak bonus, chest on 3rd claim
+    Store->>DB: BEGIN transaction (INSERT claimed_articles, UPDATE game_state buff, gold, exp, level) COMMIT
     DB-->>Store: Committed
     Store-->>Quest: notifyListeners() & return ArticleClaimResult
+    Quest->>U: Show QuestRewardDialog (or SnackBar if the claim failed)
 ```
+
+*Tebas Godaan* follows the same path: `SlashGameScreen` runs an in-memory `SlashSession`, then calls `GameStore.claimSlashGame(rank)`. The store validates the dated game URL and the 3-claim limit, adds the rank Gold, and commits through the same SQLite transaction.
 
 ## 5. Optional Login & Manual Cloud Backup (Laptop MySQL)
 

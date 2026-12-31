@@ -5,18 +5,20 @@ import '../../../providers/game_rules.dart';
 import '../../../providers/game_store.dart';
 import '../../../utils/formatters.dart';
 
-/// Bottom CTA button for claiming the +50 Attack Buff after reading an article.
+/// Bottom CTA for claiming the article reward once the article is read to the end.
 class ArticleClaimButton extends StatelessWidget {
   const ArticleClaimButton({
     super.key,
     required this.articleUrl,
-    required this.secondsRemaining,
+    required this.readProgress,
     required this.isClaiming,
     required this.onClaim,
   });
 
   final String articleUrl;
-  final int secondsRemaining;
+
+  /// Furthest scroll position reached, from 0 to 1 (end of the article).
+  final double readProgress;
   final bool isClaiming;
   final VoidCallback onClaim;
 
@@ -33,9 +35,8 @@ class ArticleClaimButton extends StatelessWidget {
     );
 
     final canClaim = !alreadyClaimed &&
-        secondsRemaining == 0 &&
+        readProgress >= 1 &&
         claimsToday < GameRules.maxQuestClaimsPerDay &&
-        currentBuff < GameRules.maxAttackBuff &&
         !isClaiming;
 
     final String buttonLabel;
@@ -44,12 +45,14 @@ class ArticleClaimButton extends StatelessWidget {
     } else if (claimsToday >= GameRules.maxQuestClaimsPerDay) {
       buttonLabel =
           'Batas Klaim Harian Penuh (${GameRules.maxQuestClaimsPerDay}/${GameRules.maxQuestClaimsPerDay})';
-    } else if (currentBuff >= GameRules.maxAttackBuff) {
-      buttonLabel = 'Buff Sudah Maksimal (+${GameRules.maxAttackBuff} ATK)';
-    } else if (secondsRemaining > 0) {
-      buttonLabel = 'Baca dulu... ($secondsRemaining dtk)';
+    } else if (readProgress < 1) {
+      final percent = (readProgress * 100).floor();
+      buttonLabel = 'Scroll sampai habis ($percent%)';
     } else {
-      buttonLabel = 'Klaim +${GameRules.questBuffPerArticle} Buff ATK';
+      final buffGain = GameRules.questBuffGain(currentBuff);
+      buttonLabel = buffGain > 0
+          ? 'Klaim +$buffGain Buff ATK'
+          : 'Klaim +${GameRules.questFullBuffGold} Gold';
     }
 
     return FilledButton.icon(

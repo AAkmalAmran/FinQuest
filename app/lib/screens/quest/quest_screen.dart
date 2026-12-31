@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/game_results.dart';
 import '../../models/game_state.dart';
 import '../../models/news_article.dart';
+import '../../providers/game_rules.dart';
 import '../../providers/game_store.dart';
 import '../../services/news_service.dart';
 import '../../widgets/responsive_body.dart';
@@ -11,6 +12,7 @@ import '../../widgets/state_view.dart';
 import '../widgets/tab_page_header.dart';
 import 'widgets/article_reader_sheet.dart';
 import 'widgets/quest_news_list.dart';
+import 'widgets/quest_reward_dialog.dart';
 import 'widgets/quest_skeleton.dart';
 
 /// Quest tab displaying daily reading buff progress and financial news articles.
@@ -70,6 +72,15 @@ class _QuestScreenState extends State<QuestScreen> {
       builder: (_) => ArticleReaderSheet(article: article),
     );
     if (!mounted || result == null) return;
+    if (result.success) {
+      final claimsToday = context.read<GameStore>().claimsTodayCount;
+      await showQuestRewardDialog(
+        context,
+        result: result,
+        stepsUntilChest: GameRules.maxQuestClaimsPerDay - claimsToday,
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(result.message)),
     );
@@ -94,6 +105,8 @@ class _QuestScreenState extends State<QuestScreen> {
     final state = context.select<GameStore, GameState>((s) => s.gameState);
     final claimsToday = context.select<GameStore, int>((s) => s.claimsTodayCount);
     final attackBuff = context.select<GameStore, int>((s) => s.gameState.attackBuff);
+    final streakDays = context.select<GameStore, int>((s) => s.questStreakDays);
+    final claimDates = context.select<GameStore, Set<String>>((s) => s.questClaimDates);
     final claimedUrls = context.select<GameStore, Set<String>>(
       (s) => s.claimedArticles.map((e) => e.url).toSet(),
     );
@@ -121,6 +134,8 @@ class _QuestScreenState extends State<QuestScreen> {
               state: state,
               claimsToday: claimsToday,
               attackBuff: attackBuff,
+              streakDays: streakDays,
+              claimDates: claimDates,
               searchController: _searchController,
               searchQuery: _searchQuery,
               onSearchChanged: (value) => setState(() => _searchQuery = value),

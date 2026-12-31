@@ -60,7 +60,7 @@ A change is complete only when:
 - **Primary database:** Local SQLite (`finquest.db`) via `sqflite` + `path` (100% offline-first).
 - **Mobile services & utilities:** `http`, `intl` (`id_ID`), `flutter_secure_storage`, `flutter_local_notifications`, `timezone` (`Asia/Jakarta`), `cached_network_image`.
 - **Optional Sync Backend (`server/`):** Node.js + Express.js, MySQL 8+ (`mysql2`), `bcryptjs`, `jsonwebtoken`, `dotenv`, `cors`.
-- **External API:** NewsAPI (`GET /v2/top-headlines?category=business&country=us`) for Daily Mission (`Quest`).
+- **External API:** Optional NewsAPI (`GET /v2/top-headlines?category=business&country=us`) for Daily Mission (`Quest`) when `NEWS_API_KEY` is set; otherwise bundled FinQuest articles (`finquest_articles.dart`).
 - **Forbidden packages and patterns:** `bloc`, `riverpod`, `get`, `mobx`, multiple `ChangeNotifier` classes, global mutable state, `firebase_*`, `cloud_firestore`, `hive`, `isar`, `drift`, `shared_preferences`.
 
 ### 2.2 Monorepo & Layered P12 Architecture
@@ -78,7 +78,7 @@ app/lib/
                             sync_api_service, news_service, notification_service
   screens/                  main_navigation_screen, arena/, history/, quest/, profile/
   widgets/                  hero_avatar.dart, hp_bar.dart, responsive_body.dart, skeleton_box.dart, soft_card.dart, state_view.dart
-app/test/                   game_rules_test.dart, game_store_test.dart, news_service_test.dart, quest_ui_test.dart
+app/test/                   game_rules_test.dart, game_store_test.dart, news_service_test.dart, quest_ui_test.dart, slash_session_test.dart, slash_game_ui_test.dart
 server/
   database/schema.sql       MySQL DDL (users, user_backups)
   src/
@@ -95,7 +95,7 @@ Rules:
 1. Enforce strict one-way P12 layering: **UI (`screens/`, `widgets/`) -> Store (`providers/game_store.dart`) -> Services (`services/`)**.
 2. Only files inside `app/lib/services/*.dart` may import `sqflite`, `http`, `flutter_secure_storage`, `flutter_local_notifications`, or `timezone`.
 3. Only `GameStore` calls `DatabaseHelper`, `AuthApiService`, `SyncApiService`, and `NotificationService`. Widgets never access SQLite, secure storage, or sync HTTP clients directly.
-4. `QuestScreen` caches `NewsService.fetchFinancialNews()` in `initState()` (never inside `build()`) and claims buffs strictly via `GameStore.claimArticle()`.
+4. `QuestScreen` caches `NewsService.fetchFinancialNews()` in `initState()` (never inside `build()`) and claims rewards strictly via `GameStore.claimArticle()` and `GameStore.claimSlashGame()`.
 5. All RPG battle, budget overage, daily regeneration, and financial health formulas live exclusively as pure functions in `app/lib/providers/game_rules.dart`.
 
 ### 2.3 Connectivity Modes, Auth Scope & Team Ownership
@@ -126,7 +126,12 @@ Rules:
   - If `newOverage > 0`: `rawHpLost = max(1, newOverage ~/ 1000)`, mitigated by equipment `shieldPercent` (capped at `75%`, minimum `1` HP if `rawHpLost > 0`), and `monsterHeal = isAdventureComplete ? 0 : max(1, newOverage ~/ 2000)`.
 - **Hero HP depletion (`hp <= 0`):** If `level > 1`, `level -= 1` and `exp = (level - 1) * 100`; if `level == 1`, `exp = 0`; refill `hp = 100`.
 - **Daily rollover:** On calendar day advance (`todayKey()`), regenerate `+25 HP` per elapsed day (capped at `100`) and reset daily category spend counters; ignore backward device clock changes.
-- **Quest buff:** 10-second reading timer, `+50` attack buff per unique article URL (once ever), max 3 claims/day, active buff cap `+150`.
+- **Quest buff & rewards:** Claim unlocks after scrolling the article to its end (no timer), `+50` attack buff and `+10 EXP` per unique article URL (once ever), max 3 claims/day (articles and game combined), active buff cap `+150`.
+  - Without `NEWS_API_KEY`, Quest shows a daily edition of 4 out of 12 bundled articles. The edition date is part of the URL, so a returning article is claimable again.
+  - A claim at the full buff cap is still allowed and grants `+15 Gold` instead of ATK.
+  - The 3rd daily claim opens one chest (`ChestTier`): 60% *Biasa* (`20 Gold`, `20 EXP`), 30% *Langka* (`40`, `30`), 10% *Epik* (`80`, `50`). Chests are never purchasable and their odds are always disclosed.
+  - Reading streak (consecutive days derived from `claimed_articles.claimed_date`) pays `+30 Gold` on day 3 and `+75 Gold` on every 7th day, once on the first claim of that day.
+  - *Tebas Godaan* mini-game (`SlashSession`, `slashDeck`): 60 seconds, 3 phases; slash wants, pay for needs. The first round of the day with at least 5 correct cards counts as one daily claim and adds `10`-`30 Gold` by rank (C `10`, B `15`, A `20`, S `30`). Replays grant nothing. The claim is stored in `claimed_articles` under a dated game URL.
 - **Non-retroactive CRUD:** Editing (`FR8`) or deleting (`FR9`) a transaction updates SQLite, History, Profile totals, and today's budget bars immediately, without recalculating past battle HP, EXP, or Gold outcomes.
 
 ## Section 3: Database And Domain Codes
@@ -181,7 +186,7 @@ app/
                                     monster_stage_visual, monster_hp_section, inline_transaction_form,
                                     nominal_input_box, transaction_form_parts
       history/                      history_screen, transaction_detail_screen, transaction_edit_screen
-      quest/                        quest_screen, news_card, article_reader_sheet
+      quest/                        quest_screen, news_card, article_reader_sheet, game/ (Tebas Godaan)
       auth/                         login_screen, register_screen, widgets/
       profile/                      profile_screen,
                                     avatar_shop_sheet, budget_settings_sheet, cloud_sync_card

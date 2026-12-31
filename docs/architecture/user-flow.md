@@ -63,9 +63,11 @@ flowchart TD
 
     %% F4: Daily Quest
     Nav --> Quest["F4: Daily Quest (News)"]:::screen
-    Quest -->|"Tap news card"| Reader["Article Reader Bottom Sheet\n(10s Countdown)"]:::sheet
-    Reader -->|"After 10s +\nTap 'Klaim Buff'"| Buff(["+50 Attack Buff\n(Max 3/day, cap +150)"]):::action
+    Quest -->|"Tap news card"| Reader["Article Reader Bottom Sheet\n(Scroll to the End)"]:::sheet
+    Reader -->|"Read to the end +\nTap 'Klaim Buff'"| Buff(["+50 Attack Buff\n(Max 3/day, cap +150)"]):::action
     Buff --> Quest
+    Quest -->|"Tap 'Main Sekarang'"| Slash["Tebas Godaan\n(60-second mini-game)"]:::screen
+    Slash -->|"First round of the day,\n5+ correct cards"| Buff
 
     %% F2 & F5: Profile
     Nav --> Profile["F2 & F5: Profile & Settings"]:::screen
@@ -103,9 +105,11 @@ flowchart TD
 * **Delete & Undo Flow (*Delete & Undo*):**
   `[History] → tap item → [Transaction Detail] → tap "Hapus" → (Delete Confirmation Dialog) → confirm → delete from SQLite → return to [History] + "Transaksi dihapus" SnackBar with "Urungkan" action → (optional) tap "Urungkan" to re-insert the exact record.`
 
-### F4: Daily Quest (Financial News) — *Online (NewsAPI)*
+### F4: Daily Quest (Financial Articles) — *Offline (optional NewsAPI)*
 * **Read & Claim Buff Flow:**
-  `[Quest] → fetch business headlines from NewsAPI (if offline: show error message + "Coba Lagi" button) → tap a news card → (Article Reader Bottom Sheet) → read during 10-second countdown → "Klaim Buff" button becomes enabled → tap "Klaim Buff" → save claim & +50 Attack Buff to SQLite → close sheet + show claim status SnackBar.`
+  `[Quest] → load the daily FinQuest edition (or NewsAPI headlines when a key is set; on error: message + "Coba Lagi" button) → tap a news card → (Article Reader Bottom Sheet) → scroll to the end of the article → "Klaim Buff" button becomes enabled → tap "Klaim Buff" → save claim & rewards to SQLite → close sheet + show reward dialog.`
+* **Tebas Godaan Flow:**
+  `[Quest] → tap "Main Sekarang" → intro & rules → tap "Mulai" → swipe left to slash wants / right to pay for needs for 60 seconds → result with rank & traps → first eligible round of the day: save claim & show reward dialog → "Main Lagi" or "Kembali ke Quest".`
 
 ### F5: Account & Cloud Sync — *Optional Online (MySQL)*
 * **Optional Authentication Flow:**
@@ -129,7 +133,7 @@ This compact text summary can be copied directly into proposals or presentation 
 [Profile] ──Lihat Semua >──> [History] ──tap item──> [Detail] ──┬── Ubah ──> [Edit Form] ──Simpan──> [History]
                                                                 └── Hapus ──> (Confirm Dialog) ──> [History] + SnackBar "Urungkan"
 
-[Quest] ──tap article──> (Reader Bottom Sheet) ──wait 10s & Klaim Buff──> [Quest] (+50 Attack Buff)
+[Quest] ──tap article──> (Reader Bottom Sheet) ──scroll to end & Klaim Buff──> [Quest] (+50 Attack Buff)
 
 [Profile] ──┬── [Atur Batas Harian] ──> (Budget Bottom Sheet) ──Simpan──> [Profile]
             ├── Toggle 20:00 WIB Reminder ──> (Permission Dialog) ──> [Profile]
@@ -148,6 +152,7 @@ This compact text summary can be copied directly into proposals or presentation 
 | Transaction Detail | `screens/history/transaction_detail_screen.dart` | F3 |
 | Edit Transaction | `screens/history/transaction_edit_screen.dart` | F3 |
 | Daily Quest & Reader Sheet | `screens/quest/quest_screen.dart` | F4 |
+| Tebas Godaan Mini-game | `screens/quest/game/slash_game_screen.dart` | F4 |
 | Profile & Budgets | `screens/profile/profile_screen.dart` | F2, F5 |
 | Settings (Theme, Reminder & Cloud Sync) | `screens/settings/settings_screen.dart` | F2, F5 |
 | Login & Register (Optional) | `screens/auth/login_screen.dart`, `screens/auth/register_screen.dart` | F5 |

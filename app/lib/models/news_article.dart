@@ -17,7 +17,7 @@ class NewsArticle {
       url: (json['url'] as String?) ?? '',
       title: (json['title'] as String?) ?? 'Berita Finansial',
       description: (json['description'] as String?) ??
-          'Baca artikel bisnis ini selama 10 detik untuk mendapatkan buff serangan.',
+          'Baca artikel bisnis ini sampai habis untuk mendapatkan buff serangan.',
       sourceName: (source?['name'] as String?) ?? 'Berita Bisnis',
       publishedAt: rawDate != null
           ? (DateTime.tryParse(rawDate)?.toLocal() ?? DateTime.now())

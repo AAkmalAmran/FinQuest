@@ -10,7 +10,9 @@ import '../../widgets/tab_page_header.dart';
 import 'news_card.dart';
 import 'news_notice_banner.dart';
 import 'news_search_bar.dart';
+import 'quest_game_card.dart';
 import 'quest_progress_card.dart';
+import 'quest_streak_card.dart';
 
 /// Scrollable Quest feed combining header, daily progress, search, notice, and news cards.
 class QuestNewsList extends StatelessWidget {
@@ -19,6 +21,8 @@ class QuestNewsList extends StatelessWidget {
     required this.state,
     required this.claimsToday,
     required this.attackBuff,
+    required this.streakDays,
+    required this.claimDates,
     required this.searchController,
     required this.searchQuery,
     required this.onSearchChanged,
@@ -33,6 +37,8 @@ class QuestNewsList extends StatelessWidget {
   final GameState state;
   final int claimsToday;
   final int attackBuff;
+  final int streakDays;
+  final Set<String> claimDates;
   final TextEditingController searchController;
   final String searchQuery;
   final ValueChanged<String> onSearchChanged;
@@ -65,6 +71,10 @@ class QuestNewsList extends StatelessWidget {
                   claimsToday: claimsToday,
                   attackBuff: attackBuff,
                 ),
+                const SizedBox(height: 12),
+                QuestStreakCard(streakDays: streakDays, claimDates: claimDates),
+                const SizedBox(height: 12),
+                const QuestGameCard(),
                 const SizedBox(height: 12),
                 Row(
                   children: [

@@ -4,8 +4,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../providers/game_rules.dart';
 import '../../../utils/formatters.dart';
 import '../../../widgets/soft_card.dart';
+import 'quest_chest_info.dart';
+import 'quest_chest_path.dart';
 
-/// Displays daily financial literacy quest progress and active attack buff.
+/// Daily reading quest progress, shown as a path leading to the treasure chest.
 class QuestProgressCard extends StatelessWidget {
   const QuestProgressCard({
     super.key,
@@ -15,6 +17,13 @@ class QuestProgressCard extends StatelessWidget {
 
   final int claimsToday;
   final int attackBuff;
+
+  String get _hint {
+    final remaining = GameRules.maxQuestClaimsPerDay - claimsToday;
+    if (remaining <= 0) return 'Peti hari ini sudah dibuka. Kembali besok!';
+    if (remaining == 1) return 'Tinggal 1 misi lagi untuk membuka peti!';
+    return 'Selesaikan $remaining misi lagi untuk membuka peti.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,24 +73,16 @@ class QuestProgressCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: List.generate(
-              GameRules.maxQuestClaimsPerDay,
-              (index) {
-                final filled = index < claimsToday;
-                return Expanded(
-                  child: Container(
-                    height: 8,
-                    margin: EdgeInsets.only(
-                      right: index < GameRules.maxQuestClaimsPerDay - 1 ? 8 : 0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: filled ? scheme.primary : game.progressTrack,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                );
-              },
+          QuestChestPath(
+            claimsToday: claimsToday,
+            onChestTap: () => showQuestChestInfo(context),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _hint,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

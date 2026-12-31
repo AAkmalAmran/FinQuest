@@ -15,7 +15,7 @@ Pemain berperan sebagai **Pahlawan Hemat** yang melawan **Monster Boros** (*Mons
 | **F1** | **Arena (Log + Battle)** | Offline (SQLite) | Catat tabungan untuk menyerang monster & memulihkan HP; pengeluaran melebihi batas harian melukai Hero |
 | **F2** | **Daily Budget & Reminder** | Offline (SQLite) | Batas pengeluaran harian per kategori (`food`, `transport`, `entertainment`, `shopping`, `other`), progres bar, regenerasi +25 HP/hari, dan pengingat 20:00 WIB |
 | **F3** | **History & Full CRUD** | Offline (SQLite) | Daftar 100 transaksi terbaru, detail, edit, dan hapus dengan dialog konfirmasi + *Urungkan* (undo) |
-| **F4** | **Daily Mission (Quest)** | Online (NewsAPI) | Baca hingga 3 berita bisnis/hari (timer 10 detik) untuk mendapatkan buff serangan `+50 ATK` (maks +150) |
+| **F4** | **Daily Mission (Quest)** | Offline (NewsAPI opsional) | Selesaikan 3 misi/hari (baca artikel sampai habis atau main game *Tebas Godaan*) untuk buff `+50 ATK` (maks +150) dan peti harian |
 | **F5** | **Account & Cloud Sync** | Opsional Online (Express + MySQL) | Daftar/masuk opsional dari Profil untuk mencadangkan (*Backup*) dan memulihkan (*Restore*) snapshot SQLite |
 | **F6** | **Avatar Shop & Layered Hero** | Offline (SQLite) | Tukarkan `Gold` untuk membeli & memasang 9 perlengkapan (`armor`, `headgear`, `weapon`) berbonus ATK/Tameng pada *layered 2D Chibi avatar* |
 

@@ -18,7 +18,7 @@
 | FR8 | History | Offline | Edit existing transaction without recalculating past battle effects |
 | FR9 | History | Offline | Delete transaction with confirmation dialog and *Urungkan* undo |
 | FR10 | Quest | Online / Offline | Fetch business news from NewsAPI (with Indonesian fallback) & live search |
-| FR11 | Quest | Online/Offline | Claim +50 attack buff after 10s countdown (max 3/day, cap +150) |
+| FR11 | Quest | Online/Offline | Claim +50 attack buff after reading to the end (max 3/day, cap +150), daily chest, streak & *Tebas Godaan* mini-game |
 | FR12 | Account | Offline Mock / Optional | Register/login/logout simulation in Profile (ready for Express + MySQL) |
 | FR13 | Cloud Sync | Offline Mock / Optional | Manual backup of local SQLite state & transactions as JSON snapshot |
 | FR14 | Cloud Sync | Offline Mock / Optional | Manual restore from JSON snapshot overwriting local SQLite data |
@@ -78,7 +78,8 @@
 - **Acceptance criteria:**
   - Permission (`POST_NOTIFICATIONS` on Android 13+) is requested ONLY when the user toggles the switch ON, preceded by an explanation dialog.
   - If denied, the switch stays OFF, an Indonesian info message appears, and the app remains fully usable.
-  - Schedule uses `Asia/Jakarta` timezone and `AndroidScheduleMode.inexactAllowWhileIdle`, surviving device reboots (`RECEIVE_BOOT_COMPLETED`).
+  - Schedule uses `Asia/Jakarta` timezone and `AndroidScheduleMode.inexactAllowWhileIdle`, surviving device reboots (`RECEIVE_BOOT_COMPLETED`). Android may deliver it up to about 1 hour late.
+  - An enabled reminder is rescheduled at app startup and after a cloud restore without prompting; if notifications are not permitted, the switch turns OFF.
 - **Traceability:** NFR3, NFR6.
 
 ---
@@ -112,19 +113,27 @@
 ## 4. Daily Mission (NewsAPI)
 
 ### FR10 Fetch & Read Financial News
-- **Requirement:** When online, the user SHALL browse business news headlines from NewsAPI and read article summaries in a bottom sheet.
+- **Requirement:** The user SHALL browse and read complete financial literacy articles in a bottom sheet, offline by default, or NewsAPI business headlines when `NEWS_API_KEY` is configured.
 - **Acceptance criteria:**
   - `NewsService.fetchFinancialNews()` is cached in `initState()` (never called in `build()`).
+  - Without a key, 4 of 12 bundled FinQuest articles are shown per local day in rotation, with no network request.
   - `[Removed]` articles are filtered out; images use `CachedNetworkImage`.
   - Offline or API errors (401, 429, timeout) display clear Indonesian messages with a **"Coba Lagi"** button without breaking other tabs.
 - **Traceability:** NFR1, NFR3, NFR4.
 
-### FR11 Claim Attack Buff
-- **Requirement:** Reading an article for 10 seconds SHALL allow claiming a `+50` attack buff stored locally in SQLite.
+### FR11 Claim Attack Buff, Daily Chest, Streak & Tebas Godaan
+- **Requirement:** Reading an article to its end SHALL allow claiming a `+50` attack buff and `+10 EXP` stored locally in SQLite, with a daily chest and reading streak bonuses.
 - **Acceptance criteria:**
-  - **"Klaim Buff"** button stays disabled for 10s with a live countdown (`Timer.periodic`, cancelled on dispose).
-  - Enforces: unique URL claimed once ever, max 3 claims per local day, max active buff `+150`.
+  - The claim button stays disabled and shows the reading percentage until the article is scrolled to its end; an article that fits without scrolling is claimable immediately.
+  - Enforces: unique URL claimed once ever (each daily edition has its own URL), max 3 claims per local day, max active buff `+150`.
   - Claimed buff persists in SQLite and works offline in the Arena.
+  - Claiming while the buff is already `+150` succeeds and grants `+15 Gold` instead of ATK, so the daily chest stays reachable.
+  - The 3rd claim of a local day opens exactly one chest (60% *Biasa*, 30% *Langka*, 10% *Epik*); tapping the chest icon discloses the odds and contents.
+  - The streak card shows consecutive claim days and the last 7 days; day 3 grants `+30 Gold` and every 7th day `+75 Gold`, once on that day's first claim.
+  - Article, buff, Gold, and EXP are committed in one SQLite transaction; a successful claim shows a reward dialog that respects the reduce-motion setting.
+  - *Tebas Godaan* runs fully offline for 60 seconds; every swipe has an equivalent button, and Back or leaving the app pauses the round.
+  - The first round of a local day with at least 5 correct cards counts as one of the 3 daily claims and adds `10`-`30 Gold` by rank; replays grant nothing.
+  - The result screen shows the monster with its remaining HP bar and lists the marketing tricks that caught the player and any needs they rejected.
 - **Traceability:** NFR2, NFR7.
 
 ---

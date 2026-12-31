@@ -308,14 +308,16 @@ class FakeDatabaseHelper implements DatabaseHelper {
 class FakeNotificationService implements NotificationService {
   bool enableResult = true;
   int enableCalls = 0;
+  final List<bool> permissionRequests = [];
   int cancelCalls = 0;
 
   @override
   Future<void> init() async {}
 
   @override
-  Future<bool> enableDailyReminder() async {
+  Future<bool> enableDailyReminder({bool requestPermission = true}) async {
     enableCalls += 1;
+    permissionRequests.add(requestPermission);
     return enableResult;
   }
 
