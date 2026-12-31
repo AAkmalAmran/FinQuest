@@ -33,13 +33,18 @@ class NewsCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                StatPillBadge(
-                  label: article.category,
-                  backgroundColor: scheme.primaryContainer,
-                  foregroundColor: scheme.onPrimaryContainer,
-                  compact: true,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: StatPillBadge(
+                      label: article.category,
+                      backgroundColor: scheme.primaryContainer,
+                      foregroundColor: scheme.onPrimaryContainer,
+                      compact: true,
+                    ),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 if (isClaimed)
                   StatPillBadge(
                     label: 'Sudah Diklaim',

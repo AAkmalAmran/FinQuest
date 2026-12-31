@@ -151,6 +151,17 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.byType(QuestSkeleton), findsNothing);
+        // The list builds lazily, so scroll past the quest and game cards.
+        await tester.scrollUntilVisible(
+          find.text('Cara Menyiapkan Dana Darurat Ideal'),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         expect(find.text('Cara Menyiapkan Dana Darurat Ideal'), findsOneWidget);
       }
     },

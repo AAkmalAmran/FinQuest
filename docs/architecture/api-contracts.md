@@ -174,7 +174,7 @@ If no backup exists yet: `404 Not Found` with `{ "message": "Belum ada cadangan 
 - **Endpoint:** `GET https://newsapi.org/v2/top-headlines?category=business&country=us&apiKey={NEWS_API_KEY}`
 - **Key Injection:** `String.fromEnvironment('NEWS_API_KEY')` (never committed).
 - **Error Mapping (Indonesian):**
-  - Missing key → *"API key belum diatur. Jalankan aplikasi dengan --dart-define=NEWS_API_KEY=..."*
+  - Missing key → no request is sent; `NewsService` returns the bundled daily FinQuest edition without a notice
   - `401` → *"API key tidak valid. Periksa kembali key NewsAPI kamu."*
   - `429` → *"Kuota NewsAPI hari ini habis. Coba lagi besok."*
   - `SocketException` → *"Tidak ada koneksi internet. Misi harian butuh internet; fitur lain tetap bisa dipakai."*

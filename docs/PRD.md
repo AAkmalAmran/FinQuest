@@ -41,7 +41,7 @@
 | F1 | **Arena (Log + Battle)** | Offline (SQLite) | Log savings/expenses by category; monster battle; hero HP & level-down |
 | F2 | **Daily Budget & Reminder** | Offline (SQLite) | Per-category daily limits, progress bars, +25 HP/day regen, 20:00 WIB reminder |
 | F3 | **History & Full CRUD** | Offline (SQLite) | List, detail, edit, and delete (with confirmation + *Urungkan* undo) |
-| F4 | **Daily Mission (News)** | Online / Offline Fallback | Read up to 3 business/literacy articles/day (10s timer) for +50 Buff ATK; live search & Indonesian fallback |
+| F4 | **Daily Mission (News)** | Online / Offline Fallback | Complete up to 3 daily steps (read articles to the end or play the *Tebas Godaan* mini-game) for +50 Buff ATK, a daily chest, and streak bonuses; live search & Indonesian fallback |
 | F5 | **Account & Cloud Sync** | Offline Mock / Optional Express | Local offline mock auth & JSON snapshot Backup/Restore in Profile (ready for Express + MySQL) |
 | F6 | **Avatar Shop & Layered Hero** | Offline (SQLite) | Spend Gold in Profile on 9 equipment items (`armor`, `headgear`, `weapon`) with Bonus ATK & Shield% |
 | F7 | **Wallets (Dompet / Rekening)** | Offline (SQLite) | Manage up to 10 wallets with initial balance, icon, color, and *Saldo Utama* toggle; select source wallet when logging savings/expenses |
@@ -57,7 +57,7 @@ ARENA (Default Start Screen)        QUEST & BERITA                TOKO & PROFIL
 │ │   (monster stage)  │ │    │ │ Berita Literasi    │ │    │ [Lihat Semua >]        │
 │ │ Monster Kopi Susu  │ │    │ │        [+50 Buff]  │ │    │ Anggaran Harian (5 kat)│
 │ │ HP ██████░░░ 210   │ │    │ └────────────────────┘ │    │ Pengingat Harian  [⏻]  │
-│ └────────────────────┘ │    │ (10s timer -> Klaim)   │    │ Akun & Cadangan (Mock) │
+│ └────────────────────┘ │    │ (scroll -> Klaim)      │    │ Akun & Cadangan (Mock) │
 │ Pencatatan Keuangan    │    └────────────────────────┘    └────────────────────────┘
 │ [Nominal Uang (Rp)   ] │
 │ [Catatan / Alasan    ] │           [Arena | Quest & Berita | Toko & Profil]
@@ -86,7 +86,7 @@ ARENA (Default Start Screen)        QUEST & BERITA                TOKO & PROFIL
 6. **Layout & Language:** Wrap every screen in `ResponsiveBody` (max width 600, centered). Every form screen/sheet must be scrollable (`SingleChildScrollView`; bottom sheets use `isScrollControlled: true` + `viewInsets.bottom`). Keep widgets ≤ ~150 lines. Code, comments, enums, and DB/JSON keys are **English**; all UI strings and API error messages are **Indonesian**.
 7. **Secrets & Server URL:** Never hardcode API keys or server IPs. Inject via `--dart-define`:
    * `API_URL` (default `http://10.0.2.2:8000`)
-   * `NEWS_API_KEY` (required for Quest)
+   * `NEWS_API_KEY` (optional; Quest uses bundled articles without it)
 
 ### Install & Run Commands (Monorepo)
 
@@ -210,6 +210,7 @@ FinQuest/
     │   │   │   └── transaction_edit_screen.dart
     │   │   ├── quest/
     │   │   │   ├── quest_screen.dart
+    │   │   │   ├── game/                   # Tebas Godaan mini-game (intro, battle, result)
     │   │   │   └── widgets/
     │   │   │       ├── news_card.dart
     │   │   │       └── article_reader_sheet.dart
@@ -239,6 +240,8 @@ FinQuest/
         ├── design_system_test.dart         # WCAG contrast, formatters, Arena widgets
         ├── arena_nav_ui_test.dart          # 4-tab navbar, '+' focus, redesigned Arena
         ├── skeleton_loading_test.dart      # Direct startup & Arena/Quest/History/Profile skeletons
+        ├── slash_session_test.dart         # Tebas Godaan rules, balance, and ranks
+        ├── slash_game_ui_test.dart         # Tebas Godaan screens, swipes, and rewards
         └── widget_test.dart
 ```
 
@@ -261,7 +264,15 @@ All game math runs locally in Dart using integer Rupiah:
   * If `newOverage > 0`: `rawHpLost = max(1, newOverage ~/ 1000)`; `hpLost = max(1, (rawHpLost * (100 - min(75, shieldPercent)) / 100).round())`; `monsterHeal = isAdventureComplete ? 0 : max(1, newOverage ~/ 2000)`.
 * **Hero HP Depletion (`hp <= 0`):** If `level > 1`, `level -= 1` and `exp = (level - 1) * 100`; if `level == 1`, `exp = 0`. Refill `hp = 100`.
 * **Daily Rollover:** On new calendar day (`todayKey()`), regenerate `+25 HP` per elapsed day (capped at 100) and reset daily spent counters.
-* **Daily Mission (Quest):** Max 3 articles/day, 10s reading countdown, `+50` buff per unique URL, max buff `+150`.
+* **Daily Mission (Quest):** Max 3 claims/day (articles and game combined), claim unlocks after scrolling the article to its end, `+50` buff and `+10 EXP` per unique URL, max buff `+150` (a claim at the cap grants `+15 Gold` instead of ATK).
+  * **Article source:** 12 original FinQuest articles bundled offline (`finquest_articles.dart`), 4 per daily edition in rotation; the edition date is part of the claim URL. NewsAPI headlines are used instead when `NEWS_API_KEY` is set. Full text is never scraped from publisher websites.
+  * **Daily Chest:** The 3rd claim of the day opens one chest: 60% *Biasa* (`+20 Gold`, `+20 EXP`), 30% *Langka* (`+40 Gold`, `+30 EXP`), 10% *Epik* (`+80 Gold`, `+50 EXP`).
+  * **Reading Streak:** Consecutive claim days, derived from `claimed_articles.claimed_date` without extra storage. Bonus `+30 Gold` on day 3 and `+75 Gold` on days 7, 14, 21, and so on, paid once on the first claim of that day. Missing a day only restarts the count.
+  * **Tebas Godaan (mini-game):** A 60-second round in 3 phases. Swipe left (or *Tebas*) to reject a want, right (or *Bayar*) to pay for a need. Monster `240 HP`, Hero `100 HP`, wallet `Rp 250.000`; these are round-only values and never touch Arena HP or real transactions.
+    * Correct slash: `10` damage, doubled from a 5-card combo. Slashing a need: `-20 HP`. Missed card: `-5 HP`. Paying for a want: monster `+20 HP` and the wallet shrinks.
+    * Rank: S = win with at most 1 mistake, A = win, B = time up with more correct cards than mistakes, or wallet/Hero HP depleted with the monster at 50% HP or less and at least 80% accuracy, C = otherwise.
+    * The first round of the day with at least 5 correct cards counts as one daily claim plus `30`/`20`/`15`/`10 Gold` for S/A/B/C. Replays grant nothing. High scores are not stored.
+  * **Ethical limits:** Chests cannot be bought, are never empty, and disclose their odds in the app. Quest rewards never depend on transaction amounts.
 * **Financial Health Ratio:** `totalSaving / (totalSaving + totalExpense)` → `>= 0.70` *Sehat*, `0.40–0.69` *Waspada*, `< 0.40` *Boros*.
 * **Avatar Equipment Shop (Gold Sink):** 9 items across 3 slots (`armor`, `headgear`, `weapon`) in `equipment_item.dart` (`EquipmentCatalog`) granting `Bonus ATK` and `Proteksi Tameng %`. 3 starter items (`armor_tunic`, `headgear_bandana`, `weapon_wooden_shield`) are owned & equipped by default; buying requires `gold >= price` and deducts `gold` atomically.
 

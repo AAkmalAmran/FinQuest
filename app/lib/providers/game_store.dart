@@ -27,18 +27,20 @@ class GameStore extends ChangeNotifier {
     TokenStorage? tokenStorage,
     AuthApiService? authApiService,
     SyncApiService? syncApiService,
+    Random? random,
   })  : _db = databaseHelper,
         _notifications = notificationService,
         _tokenStorage = tokenStorage ?? const TokenStorage(),
         _authApi = authApiService ?? AuthApiService(),
-        _syncApi = syncApiService ?? SyncApiService();
+        _syncApi = syncApiService ?? SyncApiService(),
+        _random = random ?? Random.secure();
 
   final DatabaseHelper _db;
   final NotificationService _notifications;
   final TokenStorage _tokenStorage;
   final AuthApiService _authApi;
   final SyncApiService _syncApi;
-  final Random _random = Random.secure();
+  final Random _random;
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -114,6 +116,13 @@ class GameStore extends ChangeNotifier {
     return _claimedArticles.where((item) => item.claimedDate == today).length;
   }
 
+  /// Local dates (`yyyy-MM-dd`) with at least one article claim.
+  Set<String> get questClaimDates =>
+      {for (final item in _claimedArticles) item.claimedDate};
+
+  int get questStreakDays =>
+      GameRules.questStreak(questClaimDates, todayKey());
+
   bool isArticleClaimed(String url) {
     return _claimedArticles.any((item) => item.url == url);
   }
@@ -145,6 +154,9 @@ class GameStore extends ChangeNotifier {
       notifyListeners();
       return;
     }
+
+    // Force-stopping the app clears its alarms, so reschedule on every start.
+    if (_gameState.reminderEnabled) await _syncReminderSchedule();
 
     final token = await _tokenStorage.readToken();
     if (token == null || token.isEmpty) return;
@@ -589,29 +601,73 @@ class GameStore extends ChangeNotifier {
         message: 'Artikel ini sudah pernah diklaim sebelumnya.',
       );
     }
+    return _claimQuestStep(article.url);
+  }
+
+  /// Claim key of today's Tebas Godaan reward, stored like an article edition.
+  String get _slashGameUrl =>
+      'https://finquest.local/games/tebas-godaan?edition=${todayKey()}';
+
+  bool get isSlashGameClaimedToday => isArticleClaimed(_slashGameUrl);
+
+  /// Whether the next Tebas Godaan round can still pay a reward today.
+  bool get canEarnSlashReward =>
+      !isSlashGameClaimedToday &&
+      claimsTodayCount < GameRules.maxQuestClaimsPerDay;
+
+  /// Grants the first Tebas Godaan reward of the day as one quest step.
+  Future<ArticleClaimResult> claimSlashGame(SlashRank rank) async {
+    if (isSlashGameClaimedToday) {
+      return const ArticleClaimResult(
+        success: false,
+        message: 'Hadiah game hari ini sudah diambil.',
+      );
+    }
+    return _claimQuestStep(_slashGameUrl, bonusGold: rank.gold);
+  }
+
+  /// Commits one daily quest step with its buff, EXP, streak, and chest.
+  Future<ArticleClaimResult> _claimQuestStep(
+    String url, {
+    int bonusGold = 0,
+  }) async {
     if (claimsTodayCount >= GameRules.maxQuestClaimsPerDay) {
       return const ArticleClaimResult(
         success: false,
-        message: 'Batas klaim harian (3 artikel) sudah tercapai.',
-      );
-    }
-    if (_gameState.attackBuff >= GameRules.maxAttackBuff) {
-      return const ArticleClaimResult(
-        success: false,
-        message: 'Attack Buff sudah penuh (+150 ATK). Gunakan di Arena!',
+        message: 'Batas 3 misi harian sudah tercapai.',
       );
     }
 
-    final nextBuff = min(
-      GameRules.maxAttackBuff,
-      _gameState.attackBuff + GameRules.questBuffPerArticle,
-    );
-    final buffAdded = nextBuff - _gameState.attackBuff;
+    final today = todayKey();
+    final claimsBefore = claimsTodayCount;
+    final buffAdded = GameRules.questBuffGain(_gameState.attackBuff);
+    final streakDays =
+        GameRules.questStreak({...questClaimDates, today}, today);
+    final streakBonus =
+        claimsBefore == 0 ? GameRules.streakBonusGold(streakDays) : 0;
+    // The last daily claim happens once per day, so it opens the chest.
+    final chest = claimsBefore + 1 == GameRules.maxQuestClaimsPerDay
+        ? GameRules.chestTierForRoll(_random.nextInt(100))
+        : null;
+    final goldEarned = bonusGold +
+        (buffAdded == 0 ? GameRules.questFullBuffGold : 0) +
+        streakBonus +
+        (chest?.gold ?? 0);
+    final expEarned = GameRules.questExpPerArticle + (chest?.exp ?? 0);
+    final nextExp = _gameState.exp + expEarned;
+    final nextLevel = GameRules.levelFromExp(nextExp);
+    final leveledUp = nextLevel > _gameState.level;
+
     final claimed = ClaimedArticle(
-      url: article.url,
-      claimedDate: todayKey(),
+      url: url,
+      claimedDate: today,
     );
-    final updatedState = _gameState.copyWith(attackBuff: nextBuff);
+    final updatedState = _gameState.copyWith(
+      attackBuff: _gameState.attackBuff + buffAdded,
+      gold: _gameState.gold + goldEarned,
+      exp: nextExp,
+      level: nextLevel,
+    );
 
     await _db.claimArticleAndUpdateBuff(
       article: claimed,
@@ -624,8 +680,17 @@ class GameStore extends ChangeNotifier {
 
     return ArticleClaimResult(
       success: true,
-      message: 'Berhasil klaim +$buffAdded Attack Buff!',
+      message: buffAdded > 0
+          ? 'Berhasil klaim +$buffAdded Attack Buff!'
+          : 'Buff ATK penuh, diganti +${GameRules.questFullBuffGold} Gold!',
       buffAdded: buffAdded,
+      goldEarned: goldEarned,
+      expEarned: expEarned,
+      chestTier: chest,
+      streakDays: streakDays,
+      streakBonusGold: streakBonus,
+      leveledUp: leveledUp,
+      newLevel: nextLevel,
     );
   }
 
@@ -726,6 +791,24 @@ class GameStore extends ChangeNotifier {
     return true;
   }
 
+  /// Makes the device schedule match the saved setting without prompting.
+  ///
+  /// Turns the setting off when notifications are not permitted, so the switch
+  /// never claims a reminder that cannot appear.
+  Future<void> _syncReminderSchedule() async {
+    if (!_gameState.reminderEnabled) {
+      await _notifications.cancelDailyReminder();
+      return;
+    }
+    final scheduled =
+        await _notifications.enableDailyReminder(requestPermission: false);
+    if (scheduled) return;
+    final reverted = _gameState.copyWith(reminderEnabled: false);
+    await _db.saveGameState(reverted);
+    _gameState = reverted;
+    notifyListeners();
+  }
+
   Future<void> login(String email, String password) async {
     final auth = await _authApi.login(email: email, password: password);
     await _tokenStorage.saveToken(auth.token);
@@ -789,6 +872,7 @@ class GameStore extends ChangeNotifier {
     final result = await _syncApi.restore(token: token);
     await _db.importSnapshot(result.payload);
     await _reloadAllFromDb();
+    await _syncReminderSchedule();
     if (result.backedUpAt != null) {
       _session = _session?.copyWith(lastBackedUpAt: result.backedUpAt);
     }

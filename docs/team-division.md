@@ -53,7 +53,8 @@ Owns the RPG battle/budget math, centralized state management (`GameStore`), ext
 * **Screens / UI Built:**
   * **`QuestScreen` (`app/lib/screens/quest/quest_screen.dart`):** Daily Mission tab displaying daily quota header (`0/3 artikel`), active buff chip, `FutureBuilder` list (loading, empty, and offline/API error states with **"Coba Lagi"**).
   * **`NewsCard` (`app/lib/screens/quest/widgets/news_card.dart`):** Article card using `CachedNetworkImage` (`memCacheHeight: 180`), title, source, formatted date, and *"Sudah diklaim"* badge.
-  * **`ArticleReaderSheet` (`app/lib/screens/quest/widgets/article_reader_sheet.dart`):** Modal bottom sheet showing article summary and a 10-second `Timer.periodic` countdown before enabling **"Klaim Buff"**.
+  * **`ArticleReaderSheet` (`app/lib/screens/quest/widgets/article_reader_sheet.dart`):** Modal bottom sheet showing article summary and requiring a scroll to the end before enabling **"Klaim Buff"**.
+  * **`SlashGameScreen` (`app/lib/screens/quest/game/`):** *Tebas Godaan* mini-game (needs vs wants) that fills one daily quest step.
 * **Logic & API Scope:**
   * Implement all pure RPG and Budget Survival formulas in `game_rules.dart` (saving damage + `equipmentBonusAtk`, `newOverage`, `shieldPercent` mitigation, monster heal, level-down at 0 HP, +25 HP daily regen, victory bonus) and static equipment catalog in `equipment_item.dart` (`EquipmentCatalog`).
   * Create core Dart models (`equipment_item`, `monster`, `game_state`, `transaction_item`, `claimed_article`, `news_article`, `budget`, `game_results`).

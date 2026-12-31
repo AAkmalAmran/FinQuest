@@ -1,3 +1,4 @@
+import 'package:finquest/models/game_results.dart';
 import 'package:finquest/providers/game_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -137,6 +138,72 @@ void main() {
         ),
         40,
       );
+    });
+
+    test('questStreak counts consecutive days and survives an unclaimed today', () {
+      expect(GameRules.questStreak({}, '2026-12-30'), 0);
+      expect(GameRules.questStreak({'2026-12-30'}, '2026-12-30'), 1);
+      expect(
+        GameRules.questStreak(
+          {'2026-12-28', '2026-12-29', '2026-12-30'},
+          '2026-12-30',
+        ),
+        3,
+      );
+      // Today is not claimed yet, so yesterday's streak is still alive.
+      expect(
+        GameRules.questStreak({'2026-12-28', '2026-12-29'}, '2026-12-30'),
+        2,
+      );
+      // A missed day resets the streak.
+      expect(
+        GameRules.questStreak({'2026-12-27', '2026-12-28'}, '2026-12-30'),
+        0,
+      );
+      expect(
+        GameRules.questStreak({'2026-12-28', '2026-12-30'}, '2026-12-30'),
+        1,
+      );
+      // Month and leap-day boundaries.
+      expect(
+        GameRules.questStreak(
+          {'2028-02-28', '2028-02-29', '2028-03-01'},
+          '2028-03-01',
+        ),
+        3,
+      );
+      // Future dates from a changed device clock are ignored.
+      expect(
+        GameRules.questStreak({'2026-12-30', '2026-12-31'}, '2026-12-30'),
+        1,
+      );
+      expect(GameRules.questStreak({'2026-12-30'}, 'invalid'), 0);
+    });
+
+    test('streak bonus and next milestone follow day 3 then every 7 days', () {
+      const bonuses = {0: 0, 1: 0, 2: 0, 3: 30, 4: 0, 6: 0, 7: 75, 8: 0, 14: 75};
+      bonuses.forEach((streak, gold) {
+        expect(GameRules.streakBonusGold(streak), gold, reason: 'day $streak');
+      });
+      const milestones = {0: 3, 2: 3, 3: 7, 6: 7, 7: 14, 14: 21};
+      milestones.forEach((streak, next) {
+        expect(GameRules.nextStreakMilestone(streak), next);
+      });
+    });
+
+    test('chest tiers cover every roll and buff gain respects the cap', () {
+      final total = ChestTier.values.fold(0, (sum, t) => sum + t.chancePercent);
+      expect(total, 100);
+      expect(GameRules.chestTierForRoll(0), ChestTier.common);
+      expect(GameRules.chestTierForRoll(59), ChestTier.common);
+      expect(GameRules.chestTierForRoll(60), ChestTier.rare);
+      expect(GameRules.chestTierForRoll(89), ChestTier.rare);
+      expect(GameRules.chestTierForRoll(90), ChestTier.epic);
+      expect(GameRules.chestTierForRoll(99), ChestTier.epic);
+
+      expect(GameRules.questBuffGain(0), 50);
+      expect(GameRules.questBuffGain(120), 30);
+      expect(GameRules.questBuffGain(150), 0);
     });
 
     test('financial health ratio and labels follow thresholds', () {

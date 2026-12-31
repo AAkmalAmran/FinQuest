@@ -44,7 +44,7 @@ class ProfileReminderCard extends StatelessWidget {
           title: const Text('Pengingat Harian (20:00 WIB)'),
           subtitle: Text(
             enabled
-                ? 'Aktif setiap hari sekitar pukul 20:00 WIB. Waktu dapat bergeser beberapa menit tergantung penghemat baterai Android.'
+                ? 'Aktif setiap hari sekitar pukul 20:00 WIB. Waktu dapat bergeser hingga sekitar 1 jam karena penghemat baterai Android.'
                 : 'Aktifkan untuk pengingat catat tabungan & pengeluaran setiap malam.',
           ),
         ),

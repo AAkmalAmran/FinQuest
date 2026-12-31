@@ -49,7 +49,7 @@ class NotificationService {
       tz.setLocalLocation(tz.getLocation(timezoneName));
 
       const androidSettings =
-          AndroidInitializationSettings('@mipmap/ic_launcher');
+          AndroidInitializationSettings('ic_notification');
       const darwinSettings = DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,
@@ -67,9 +67,12 @@ class NotificationService {
     }
   }
 
-  /// Requests permission (Android 13+ / iOS) and schedules a repeating daily
-  /// reminder at approximately 20:00 WIB using inexact scheduling.
-  Future<bool> enableDailyReminder() async {
+  /// Schedules a repeating daily reminder at approximately 20:00 WIB using
+  /// inexact scheduling; returns false when notifications are not permitted.
+  ///
+  /// Set [requestPermission] to false to reschedule silently at startup or
+  /// after a restore, where a permission prompt must not appear.
+  Future<bool> enableDailyReminder({bool requestPermission = true}) async {
     await init();
     if (!_initialized) return false;
 
@@ -78,7 +81,9 @@ class NotificationService {
         final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
         if (androidPlugin != null) {
-          final granted = await androidPlugin.requestNotificationsPermission();
+          final granted = requestPermission
+              ? await androidPlugin.requestNotificationsPermission()
+              : await androidPlugin.areNotificationsEnabled();
           if (granted == false) {
             return false;
           }
@@ -86,11 +91,13 @@ class NotificationService {
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
         final iosPlugin = _plugin.resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin>();
-        final granted = await iosPlugin?.requestPermissions(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
+        final granted = requestPermission
+            ? await iosPlugin?.requestPermissions(
+                alert: true,
+                badge: true,
+                sound: true,
+              )
+            : (await iosPlugin?.checkPermissions())?.isEnabled;
         if (granted == false) {
           return false;
         }

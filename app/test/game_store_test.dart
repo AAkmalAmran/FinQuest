@@ -1,5 +1,9 @@
+import 'dart:math';
+
 import 'package:finquest/models/budget.dart';
+import 'package:finquest/models/claimed_article.dart';
 import 'package:finquest/models/equipment_item.dart';
+import 'package:finquest/models/game_results.dart';
 import 'package:finquest/models/game_state.dart';
 import 'package:finquest/models/monster.dart';
 import 'package:finquest/models/news_article.dart';
@@ -13,13 +17,48 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fakes.dart';
 
-GameStore _createStore({FakeDatabaseHelper? db}) {
+class _FixedRandom implements Random {
+  const _FixedRandom(this.value);
+
+  final int value;
+
+  @override
+  int nextInt(int max) => value;
+
+  @override
+  double nextDouble() => 0;
+
+  @override
+  bool nextBool() => false;
+}
+
+NewsArticle _article(int i) => NewsArticle(
+      url: 'https://finquest.local/news/$i',
+      title: 'Berita $i',
+      description: 'Ringkasan $i',
+      sourceName: 'FinQuest',
+      publishedAt: DateTime(2026, 12, 17),
+    );
+
+List<ClaimedArticle> _claimsOnPreviousDays(int days) {
+  final now = DateTime.now();
+  return [
+    for (var i = 1; i <= days; i++)
+      ClaimedArticle(
+        url: 'https://finquest.local/old/$i',
+        claimedDate: dateKey(DateTime(now.year, now.month, now.day - i)),
+      ),
+  ];
+}
+
+GameStore _createStore({FakeDatabaseHelper? db, Random? random}) {
   return GameStore(
     databaseHelper: db ?? FakeDatabaseHelper(),
     notificationService: FakeNotificationService(),
     tokenStorage: FakeTokenStorage(),
     authApiService: FakeAuthApiService(),
     syncApiService: FakeSyncApiService(),
+    random: random,
   );
 }
 
@@ -193,31 +232,125 @@ void main() {
       expect(store.activeMonster.currentHp, 210);
     });
 
+    test('claimSlashGame fills one quest step per day and can open the chest', () async {
+      final db = FakeDatabaseHelper();
+      final store = _createStore(db: db, random: const _FixedRandom(0));
+      await store.init();
+      await store.claimArticle(_article(1));
+      await store.claimArticle(_article(2));
+
+      final game = await store.claimSlashGame(SlashRank.a);
+      expect(game.success, true);
+      expect(game.chestTier, ChestTier.common);
+      expect(game.goldEarned, SlashRank.a.gold + ChestTier.common.gold);
+      expect(store.claimsTodayCount, 3);
+
+      final gold = store.gameState.gold;
+      expect((await store.claimSlashGame(SlashRank.s)).success, false);
+      expect(store.gameState.gold, gold);
+
+      final reopened = _createStore(db: db);
+      await reopened.init();
+      expect(reopened.isSlashGameClaimedToday, true);
+      expect(reopened.gameState.gold, gold);
+    });
+
+    test('claimSlashGame is rejected after 3 article claims', () async {
+      final store = _createStore();
+      await store.init();
+      for (var i = 1; i <= 3; i++) {
+        await store.claimArticle(_article(i));
+      }
+      expect((await store.claimSlashGame(SlashRank.s)).success, false);
+      expect(store.claimsTodayCount, 3);
+      expect(store.isSlashGameClaimedToday, false);
+    });
+
     test('claimArticle enforces duplicate prevention and max 3 claims per day', () async {
       final store = _createStore();
       await store.init();
 
-      NewsArticle article(int i) => NewsArticle(
-            url: 'https://finquest.local/news/$i',
-            title: 'Berita $i',
-            description: 'Ringkasan $i',
-            sourceName: 'FinQuest',
-            publishedAt: DateTime(2026, 12, 17),
-          );
-
-      final r1 = await store.claimArticle(article(1));
+      final r1 = await store.claimArticle(_article(1));
       expect(r1.success, true);
       expect(r1.buffAdded, 50);
 
-      final dup = await store.claimArticle(article(1));
+      final dup = await store.claimArticle(_article(1));
       expect(dup.success, false);
 
-      expect((await store.claimArticle(article(2))).success, true);
-      expect((await store.claimArticle(article(3))).success, true);
+      expect((await store.claimArticle(_article(2))).success, true);
+      expect((await store.claimArticle(_article(3))).success, true);
       expect(store.gameState.attackBuff, 150);
 
-      final fourth = await store.claimArticle(article(4));
+      final fourth = await store.claimArticle(_article(4));
       expect(fourth.success, false);
+    });
+
+    test('third daily claim opens one chest and persists its rewards', () async {
+      final db = FakeDatabaseHelper();
+      final store = _createStore(db: db, random: const _FixedRandom(95));
+      await store.init();
+
+      final first = await store.claimArticle(_article(1));
+      expect(first.chestTier, isNull);
+      expect(first.goldEarned, 0);
+      expect(first.expEarned, 10);
+      expect((await store.claimArticle(_article(2))).chestTier, isNull);
+
+      final third = await store.claimArticle(_article(3));
+      expect(third.chestTier, ChestTier.epic);
+      expect(third.goldEarned, 80);
+      expect(third.expEarned, 60);
+
+      await store.claimArticle(_article(4));
+      expect(store.gameState.gold, 80);
+      expect(store.gameState.exp, 80);
+
+      final reopened = _createStore(db: db);
+      await reopened.init();
+      expect(reopened.gameState.gold, 80);
+      expect(reopened.gameState.exp, 80);
+      expect(reopened.claimsTodayCount, 3);
+      expect(reopened.questStreakDays, 1);
+    });
+
+    test('full buff still allows the claim and grants Gold instead', () async {
+      final store = _createStore(
+        db: FakeDatabaseHelper(
+          initialGameState:
+              GameState.initial(todayKey()).copyWith(attackBuff: 150),
+        ),
+      );
+      await store.init();
+
+      final result = await store.claimArticle(_article(1));
+      expect(result.success, true);
+      expect(result.buffAdded, 0);
+      expect(result.goldEarned, 15);
+      expect(store.gameState.attackBuff, 150);
+      expect(store.gameState.gold, 15);
+    });
+
+    test('streak milestone pays once per day and quest EXP can level up', () async {
+      final store = _createStore(
+        db: FakeDatabaseHelper(
+          initialGameState: GameState.initial(todayKey()).copyWith(exp: 95),
+          initialClaimedArticles: _claimsOnPreviousDays(2),
+        ),
+      );
+      await store.init();
+      expect(store.questStreakDays, 2);
+
+      final first = await store.claimArticle(_article(1));
+      expect(first.streakDays, 3);
+      expect(first.streakBonusGold, 30);
+      expect(first.goldEarned, 30);
+      expect(first.leveledUp, true);
+      expect(first.newLevel, 2);
+      expect(store.gameState.level, 2);
+
+      final second = await store.claimArticle(_article(2));
+      expect(second.streakBonusGold, 0);
+      expect(store.gameState.gold, 30);
     });
 
     test('purchaseEquipment deducts gold and boosts hero equipment stats', () async {

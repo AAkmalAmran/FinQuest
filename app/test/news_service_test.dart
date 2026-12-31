@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:finquest/models/game_results.dart';
+import 'package:finquest/providers/game_rules.dart';
+import 'package:finquest/services/finquest_articles.dart';
 import 'package:finquest/services/news_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -10,54 +12,37 @@ import 'package:http/testing.dart';
 
 void main() {
   group('NewsService', () {
-    test('fetches free ANTARA Ekonomi RSS feed when API key is missing', () async {
-      final client = MockClient((request) async {
-        expect(request.url.host, 'www.antaranews.com');
-        expect(request.url.path, '/rss/ekonomi.xml');
-        return http.Response(
-          '''
-          <?xml version="1.0" encoding="UTF-8"?>
-          <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
-            <channel>
-              <item>
-                <title>UMP &amp; UMK Naik di 2027</title>
-                <link>https://www.antaranews.com/berita/123/ump-naik</link>
-                <pubDate>Wed, 16 Dec 2026 12:35:17 +0700</pubDate>
-                <description><![CDATA[<img src="https://img.antaranews.com/test.jpg" />Ringkasan berita ekonomi Indonesia.]]></description>
-                <content:encoded><![CDATA[Isi lengkap berita ekonomi Indonesia.]]></content:encoded>
-                <media:content url="https://img.antaranews.com/test.jpg" medium="image" />
-              </item>
-            </channel>
-          </rss>
-          ''',
-          200,
-          headers: {'content-type': 'application/xml; charset=utf-8'},
-        );
-      });
-      final service = NewsService(client: client, apiKey: '   ');
-
-      final result = await service.fetchFinancialNews();
+    test('serves the bundled daily edition without network when API key is missing', () async {
+      final client = MockClient((_) async => fail('No request is expected.'));
+      final result =
+          await NewsService(client: client, apiKey: '   ').fetchFinancialNews();
 
       expect(result.isFallback, false);
       expect(result.kind, NewsNoticeKind.none);
-      expect(result.articles.length, 1);
-      expect(result.articles.first.title, 'UMP & UMK Naik di 2027');
-      expect(result.articles.first.sourceName, 'ANTARA Ekonomi');
-      expect(result.articles.first.imageUrl, 'https://img.antaranews.com/test.jpg');
-      expect(result.articles.first.content, 'Isi lengkap berita ekonomi Indonesia.');
+      expect(result.notice, isNull);
+      expect(result.articles.length, FinquestArticles.articlesPerDay);
     });
 
-    test('falls back to local news when API key is missing and device is offline', () async {
-      final client = MockClient(
-        (_) async => throw const SocketException('No internet'),
-      );
-      final service = NewsService(client: client, apiKey: '');
+    test('daily editions rotate the whole library with unique claim URLs', () {
+      final days = FinquestArticles.libraryLength ~/ FinquestArticles.articlesPerDay;
+      final titles = <String>{};
+      final urls = <String>{};
+      for (var i = 0; i <= days; i++) {
+        final edition =
+            FinquestArticles.editionFor(DateTime(2026, 12, 30 + i, 23, 59));
+        expect(edition.length, greaterThan(GameRules.maxQuestClaimsPerDay));
+        for (final article in edition) {
+          titles.add(article.title);
+          urls.add(article.url);
+          expect(article.content!.split('\n\n').length, greaterThanOrEqualTo(6));
+        }
+      }
+      expect(titles.length, FinquestArticles.libraryLength);
+      expect(urls.length, (days + 1) * FinquestArticles.articlesPerDay);
 
-      final result = await service.fetchFinancialNews();
-
-      expect(result.isFallback, true);
-      expect(result.kind, NewsNoticeKind.offline);
-      expect(result.articles, isNotEmpty);
+      final morning = FinquestArticles.editionFor(DateTime(2026, 12, 30, 1));
+      final night = FinquestArticles.editionFor(DateTime(2026, 12, 30, 23));
+      expect(morning.map((a) => a.url), night.map((a) => a.url));
     });
 
     test('parses HTTP 200 articles and filters [Removed] entries', () async {

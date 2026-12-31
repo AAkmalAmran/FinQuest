@@ -42,7 +42,18 @@ class QuestSkeleton extends StatelessWidget {
                           SizedBox(height: 8),
                           SkeletonBox(width: 152, height: 13, borderRadius: 6),
                           SizedBox(height: 12),
-                          SkeletonBox(height: 10, borderRadius: 999),
+                          SkeletonBox(height: 48, borderRadius: 999),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    SoftCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SkeletonBox(width: 120, height: 16, borderRadius: 8),
+                          SizedBox(height: 12),
+                          SkeletonBox(height: 48, borderRadius: 14),
                         ],
                       ),
                     ),
