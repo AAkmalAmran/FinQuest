@@ -90,12 +90,13 @@ String buildTransactionPreviewText({
         '${equipmentBonusAtk > 0 ? " + $equipmentBonusAtk Equip" : ""}'
         ' = $totalDamage DMG!';
   }
-  final minus = 'Saldo $walletName akan minus (${formatRupiah(balanceAfter)}).';
+  // Non-breaking spaces keep "Rp 35.000" on one line when the text wraps.
+  String rp(int v) => formatRupiah(v).replaceAll(' ', '\u00A0');
+  final minus = 'Saldo $walletName akan minus ${rp(-balanceAfter)}.';
   if (hpLost > 0 && willGoNegative) {
     return 'Melewati batas! Prediksi penalti: -$hpLost HP Hero • $minus';
   }
   if (hpLost > 0) return 'Melewati batas! Prediksi penalti: -$hpLost HP Hero';
   if (willGoNegative) return minus;
-  return 'Aman! Batas $categoryLabel: '
-      '${formatRupiah(spentToday)} / ${formatRupiah(limit)}';
+  return 'Aman! Belum melewati batas $categoryLabel hari ini.';
 }

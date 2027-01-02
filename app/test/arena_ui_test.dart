@@ -93,6 +93,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('category chips are one tap and update the meter', (tester) async {
+    _phone(tester);
+    final store = await _store();
+    await tester.pumpWidget(_app(const ArenaScreen(), store: store));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Pengeluaran'));
+    await tester.tap(find.text('Pengeluaran'));
+    await tester.pumpAndSettle();
+    expect(find.text('Untuk apa?'), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(ExpenseCategory.values.length));
+
+    final transport = find.widgetWithText(ChoiceChip, ExpenseCategory.transport.label);
+    await tester.ensureVisible(transport);
+    await tester.tap(transport);
+    await tester.pumpAndSettle();
+
+    final meter = tester.widget<DailyBudgetMeter>(find.byType(DailyBudgetMeter));
+    expect(meter.category, ExpenseCategory.transport);
+    expect(meter.limit, ExpenseCategory.transport.defaultLimit);
+  });
+
+  for (final scale in [1.5, 2.0]) {
+    testWidgets('Arena has no overflow at ${scale}x text (360x640)', (tester) async {
+      _phone(tester);
+      final store = await _store();
+      await tester.pumpWidget(
+        ChangeNotifierProvider<GameStore>.value(
+          value: store,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: child!,
+            ),
+            home: const ArenaScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(find.text('Pengeluaran'));
+      await tester.tap(find.text('Pengeluaran'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, '60000');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('DailyBudgetMeter flags overspend with icon + text', (tester) async {
     await tester.pumpWidget(
       _app(

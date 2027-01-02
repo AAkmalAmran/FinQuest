@@ -417,7 +417,7 @@ class GameColors extends ThemeExtension<GameColors> {
       : surfaceCard = AppColors.surfaceCardDark,
         surfaceInput = AppColors.surfaceInputDark,
         outlineSubtle = AppColors.outlineDark,
-        progressTrack = const Color(0xFF322E40),
+        progressTrack = const Color(0xFF4A4460),
         cardShadow = const Color(0x40000000),
         heroHpFill = const Color(0xFF66BB6A),
         heroHpText = const Color(0xFFA5D6A7),

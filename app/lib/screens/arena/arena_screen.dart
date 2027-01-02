@@ -11,6 +11,7 @@ import '../../widgets/responsive_body.dart';
 import '../../widgets/state_view.dart';
 import 'widgets/arena_dialogs.dart';
 import 'widgets/arena_header.dart';
+import 'widgets/arena_messages.dart';
 import 'widgets/arena_skeleton.dart';
 import 'widgets/inline_transaction_form.dart';
 import 'widgets/monster_battle_card.dart';
@@ -102,10 +103,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
       await showArenaVictoryDialog(context, result);
       return;
     }
-    _showSnackBar(
-      'Tabungan dicatat! -${result.damageDealt} HP Monster, +${result.goldEarned} Gold, +${result.expEarned} XP'
-      '${result.leveledUp ? " • Naik ke Level ${result.newLevel}!" : ""}',
-    );
+    _showSnackBar(savingMessage(result));
   }
 
   Future<void> _onExpenseCompleted(ExpenseResult result) async {
@@ -117,11 +115,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
       await showArenaLevelDownDialog(context, result.newLevel);
       return;
     }
-    _showSnackBar(
-      result.hpLost > 0
-          ? 'Melebihi batas harian! Hero -${result.hpLost} HP${result.monsterHealed > 0 ? ", Monster +${result.monsterHealed} HP" : ""}'
-          : 'Pengeluaran dicatat. Anggaran hari ini masih aman!',
-    );
+    _showSnackBar(expenseMessage(result));
   }
 
   @override

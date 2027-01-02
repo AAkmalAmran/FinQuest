@@ -4,19 +4,20 @@ import 'package:provider/provider.dart';
 import '../../../models/budget.dart';
 import '../../../models/game_results.dart';
 import '../../../models/wallet.dart';
-import '../../../providers/game_rules.dart';
 import '../../../providers/game_store.dart';
 import '../../../utils/rupiah_input_formatter.dart';
-import '../../../utils/validators.dart';
 import '../../../widgets/soft_card.dart';
 import '../../wallet/widgets/wallet_picker_sheet.dart';
-import 'daily_budget_meter.dart';
+import 'expense_details_section.dart';
 import 'nominal_input_box.dart';
-import 'transaction_form_parts.dart';
+import 'transaction_note_field.dart';
+import 'transaction_mode_toggle.dart';
+import 'transaction_preview_section.dart';
+import 'transaction_submit_button.dart';
+import 'wallet_selector_row.dart';
 
-/// Arena money form ("Catat Tabungan" / "Catat Pengeluaran"): mode toggle,
-/// wallet, nominal with quick-add, daily budget meter (expense), note, live
-/// preview, and submit with an Indonesian failure SnackBar.
+/// Arena money form. Flow, top to bottom: mode -> how much -> for what
+/// (expense) + today's limit -> wallet -> note -> preview -> submit.
 class InlineTransactionForm extends StatefulWidget {
   const InlineTransactionForm({
     super.key,
@@ -38,44 +39,26 @@ class _InlineTransactionFormState extends State<InlineTransactionForm> {
   final _amountController = TextEditingController();
   final _descController = TextEditingController();
   bool _isSaving = true;
-  ExpenseCategory _selectedCategory = ExpenseCategory.food;
-  String? _selectedWalletId;
+  ExpenseCategory _category = ExpenseCategory.food;
+  String? _walletId;
   bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
-    _amountController.addListener(_onAmountChanged);
+    _amountController.addListener(_rebuild);
   }
 
-  void _onAmountChanged() {
+  void _rebuild() {
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _amountController.removeListener(_onAmountChanged);
+    _amountController.removeListener(_rebuild);
     _amountController.dispose();
     _descController.dispose();
     super.dispose();
-  }
-
-  void _quickAdd(int delta) {
-    final next = (parseRupiahDigits(_amountController.text) ?? 0) + delta;
-    final text = formatRupiahDigits(next);
-    _amountController.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-
-  Future<void> _pickCategory(GameStore store) async {
-    final picked = await showExpenseCategorySheet(
-      context,
-      store,
-      _selectedCategory,
-    );
-    if (picked != null && mounted) setState(() => _selectedCategory = picked);
   }
 
   Future<void> _pickWallet(String currentId) async {
@@ -83,9 +66,7 @@ class _InlineTransactionFormState extends State<InlineTransactionForm> {
       context,
       selectedWalletId: currentId,
     );
-    if (picked != null && mounted) {
-      setState(() => _selectedWalletId = picked.id);
-    }
+    if (picked != null && mounted) setState(() => _walletId = picked.id);
   }
 
   Future<void> _submit(String walletId) async {
@@ -108,7 +89,7 @@ class _InlineTransactionFormState extends State<InlineTransactionForm> {
       } else {
         final result = await store.recordExpense(
           amount: amount,
-          category: _selectedCategory,
+          category: _category,
           description: desc,
           walletId: walletId,
         );
@@ -135,65 +116,17 @@ class _InlineTransactionFormState extends State<InlineTransactionForm> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.read<GameStore>();
     final wallets = context.select<GameStore, List<Wallet>>((s) => s.wallets);
     final balances = context.select<GameStore, Map<String, int>>(
       (s) => s.walletBalances,
     );
-    final category = _selectedCategory;
-    final limit = context.select<GameStore, int>(
-      (s) => s.budgetLimitFor(category),
-    );
-    final spent = context.select<GameStore, int>(
-      (s) => s.spentTodayFor(category),
-    );
-    final shield = context.select<GameStore, int>(
-      (s) => s.gameState.shieldPercent,
-    );
-    final buff = context.select<GameStore, int>((s) => s.gameState.attackBuff);
-    final equip = context.select<GameStore, int>(
-      (s) => s.gameState.equipmentBonusAtk,
-    );
-    final done = context.select<GameStore, bool>(
-      (s) => s.gameState.isAdventureComplete,
-    );
-
     final wallet = wallets.firstWhere(
-      (w) => w.id == _selectedWalletId,
+      (w) => w.id == _walletId,
       orElse: () => wallets.isNotEmpty ? wallets.first : Wallet.defaultWallet(),
     );
     final balance = balances[wallet.id] ?? wallet.initialBalance;
     final amount = parseRupiahDigits(_amountController.text) ?? 0;
-    final overage = GameRules.newOverage(
-      limit: limit,
-      spentBefore: spent,
-      amount: amount,
-    );
-    final hpLost = GameRules.calculateShieldedHpLost(
-      rawHpLost: GameRules.calculateOverageHpLost(overage),
-      shieldPercent: shield,
-    );
-    final willGoNegative = !_isSaving && amount > balance;
-    final previewText = buildTransactionPreviewText(
-      isSaving: _isSaving,
-      amount: amount,
-      baseDamage: GameRules.calculateSavingBaseDamage(amount),
-      totalDamage: GameRules.calculateSavingDamage(
-        amount: amount,
-        attackBuff: buff,
-        isAdventureComplete: done,
-        equipmentBonusAtk: equip,
-      ),
-      attackBuff: buff,
-      equipmentBonusAtk: equip,
-      hpLost: hpLost,
-      willGoNegative: willGoNegative,
-      walletName: wallet.name,
-      balanceAfter: balance - amount,
-      categoryLabel: category.label,
-      spentToday: spent,
-      limit: limit,
-    );
+    const gap = SizedBox(height: 12);
 
     return SoftCard(
       radius: 24,
@@ -207,68 +140,41 @@ class _InlineTransactionFormState extends State<InlineTransactionForm> {
               isSaving: _isSaving,
               onChanged: (v) => setState(() => _isSaving = v),
             ),
-            const SizedBox(height: 12),
+            gap,
+            NominalInputBox(
+              isSaving: _isSaving,
+              controller: _amountController,
+              focusNode: widget.amountFocusNode,
+            ),
+            if (!_isSaving) ...[
+              gap,
+              ExpenseDetailsSection(
+                category: _category,
+                pendingAmount: amount,
+                onCategoryChanged: (c) => setState(() => _category = c),
+              ),
+            ],
+            gap,
             WalletSelectorRow(
               wallet: wallet,
               balance: balance,
               onTap: () => _pickWallet(wallet.id),
             ),
-            const SizedBox(height: 12),
-            NominalInputBox(
-              isSaving: _isSaving,
-              controller: _amountController,
-              focusNode: widget.amountFocusNode,
-              selectedCategory: category,
-              budgetLimit: limit,
-              spentToday: spent,
-              onQuickAdd: _quickAdd,
-              onPickCategory: () => _pickCategory(store),
-            ),
-            if (!_isSaving) ...[
-              const SizedBox(height: 12),
-              DailyBudgetMeter(
-                category: category,
-                spentToday: spent,
-                limit: limit,
-                pendingAmount: amount,
-              ),
-            ],
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _descController,
-              maxLength: GameRules.maxDescriptionLength,
-              decoration: const InputDecoration(
-                hintText: 'Catatan singkat (opsional)',
-                prefixIcon: Icon(Icons.edit_note_outlined),
-                counterText: '',
-              ),
-              validator: Validators.validateDescription,
-            ),
+            gap,
+            TransactionNoteField(controller: _descController),
             const SizedBox(height: 10),
-            TransactionPreviewBanner(
+            TransactionPreviewSection(
               isSaving: _isSaving,
-              hpLost: hpLost,
-              isWarning: willGoNegative,
-              text: previewText,
+              amount: amount,
+              category: _category,
+              walletName: wallet.name,
+              balance: balance,
             ),
             const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: _isSubmitting ? null : () => _submit(wallet.id),
-              style: FilledButton.styleFrom(
-                shape: const StadiumBorder(),
-                minimumSize: const Size.fromHeight(52),
-              ),
-              icon: _isSubmitting
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(_isSaving ? Icons.bolt : Icons.receipt_long_outlined),
-              label: Text(
-                _isSaving
-                    ? 'Serang Monster (Catat Tabungan)'
-                    : 'Catat Pengeluaran',
-              ),
+            TransactionSubmitButton(
+              isSaving: _isSaving,
+              isSubmitting: _isSubmitting,
+              onPressed: () => _submit(wallet.id),
             ),
           ],
         ),
