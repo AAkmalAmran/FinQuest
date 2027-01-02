@@ -81,14 +81,18 @@ class NominalInputBox extends StatelessWidget {
                   color: scheme.primary,
                 ),
               ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+              contentPadding: const EdgeInsets.symmetric(
+                vertical: 6,
+                horizontal: 8,
+              ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               errorBorder: InputBorder.none,
               focusedErrorBorder: InputBorder.none,
             ),
-            validator: (value) => Validators.validateAmount(stripRupiahDigits(value ?? '')),
+            validator: (value) =>
+                Validators.validateAmount(stripRupiahDigits(value ?? '')),
           ),
           const SizedBox(height: 10),
           if (isSaving)
@@ -97,7 +101,11 @@ class NominalInputBox extends StatelessWidget {
               runSpacing: 6,
               alignment: WrapAlignment.center,
               children: [
-                for (final preset in const [(10000, '+10rb'), (25000, '+25rb'), (50000, '+50rb')])
+                for (final preset in const [
+                  (10000, '+10rb'),
+                  (25000, '+25rb'),
+                  (50000, '+50rb'),
+                ])
                   ActionChip(
                     visualDensity: VisualDensity.compact,
                     backgroundColor: game.surfaceCard,
@@ -118,7 +126,10 @@ class NominalInputBox extends StatelessWidget {
               onTap: onPickCategory,
               borderRadius: BorderRadius.circular(999),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: game.surfaceCard,
                   borderRadius: BorderRadius.circular(999),
@@ -127,17 +138,29 @@ class NominalInputBox extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(selectedCategory.icon, size: 16, color: scheme.primary),
+                    Icon(
+                      selectedCategory.icon,
+                      size: 16,
+                      color: scheme.primary,
+                    ),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         '${selectedCategory.label} • Sisa ${formatRupiah(remaining)}',
-                        style: tabularStyle(theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
+                        style: tabularStyle(
+                          theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(Icons.expand_more, size: 16, color: scheme.onSurfaceVariant),
+                    Icon(
+                      Icons.expand_more,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ],
                 ),
               ),

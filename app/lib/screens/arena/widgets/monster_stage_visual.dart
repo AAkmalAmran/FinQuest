@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../models/monster.dart';
+import 'battle_feedback_pill.dart';
 
+/// Monster sprite on a soft radial glow with a shake-on-hit animation, the
+/// "Ganti" switch pill, and the floating battle feedback pill.
 class MonsterStageVisual extends StatelessWidget {
   const MonsterStageVisual({
     required this.monster,
@@ -67,6 +70,7 @@ class MonsterStageVisual extends StatelessWidget {
               height: 132,
               fit: BoxFit.contain,
               filterQuality: FilterQuality.medium,
+              semanticLabel: monster.name,
               errorBuilder: (_, _, _) => Icon(
                 Icons.pest_control_outlined,
                 size: 64,
@@ -81,7 +85,10 @@ class MonsterStageVisual extends StatelessWidget {
               onPressed: onSwitchMonster,
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(48, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 shape: const StadiumBorder(),
                 backgroundColor: game.surfaceCard,
                 side: BorderSide(color: game.outlineSubtle),
@@ -99,23 +106,10 @@ class MonsterStageVisual extends StatelessWidget {
           if (feedbackText != null)
             Positioned(
               top: 4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(
-                  color: feedbackIsPositive
-                      ? game.buffBadgeFill
-                      : game.monsterHpFill,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  feedbackText!,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: feedbackIsPositive
-                        ? game.buffBadgeText
-                        : game.onMonsterStage,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+              child: BattleFeedbackPill(
+                text: feedbackText!,
+                isPositive: feedbackIsPositive,
+                tick: shakeTick,
               ),
             ),
         ],

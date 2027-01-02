@@ -172,8 +172,8 @@ void main() {
         ),
       );
       expect(find.text('Monster Kopi Susu Mahal'), findsOneWidget);
-      expect(find.text('210'), findsOneWidget);
-      expect(find.text('Sisa HP: 70%'), findsOneWidget);
+      expect(find.text('210 / 300 HP (70%)'), findsOneWidget);
+      expect(find.text('Kalahkan dengan tabungan Rp 205.000'), findsOneWidget);
       expect(find.text('Hero -5 HP'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -195,7 +195,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Mulai Baru'));
+      await tester.tap(find.text('Mulai Petualangan Baru'));
       expect(restarted, isTrue);
       expect(tester.takeException(), isNull);
     });

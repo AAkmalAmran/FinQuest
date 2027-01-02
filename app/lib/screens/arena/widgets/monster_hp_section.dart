@@ -1,72 +1,78 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../models/monster.dart';
 import '../../../utils/formatters.dart';
+import '../../../widgets/hp_bar.dart';
 
+/// Monster HP bar (red per `DESIGN.md`) plus the saving still needed for the
+/// finishing blow, accounting for the active quest buff and equipment ATK
+/// (`damage = amount ~/ 1000 + attackBuff + equipmentBonusAtk`).
 class MonsterHpSection extends StatelessWidget {
-  const MonsterHpSection({required this.monster, super.key});
+  const MonsterHpSection({
+    required this.monster,
+    this.attackBuff = 0,
+    this.equipmentBonusAtk = 0,
+    super.key,
+  });
 
   final Monster monster;
+  final int attackBuff;
+  final int equipmentBonusAtk;
+
+  /// Smallest saving (whole Rupiah) whose damage defeats the monster.
+  static int savingNeeded({
+    required int monsterHp,
+    required int attackBuff,
+    required int equipmentBonusAtk,
+  }) {
+    if (monsterHp <= 0) return 0;
+    final baseNeeded = max(1, monsterHp - attackBuff - equipmentBonusAtk);
+    return baseNeeded * 1000;
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final game = theme.extension<GameColors>()!;
-    final ratio =
-        monster.maxHp <= 0 ? 0.0 : (monster.currentHp / monster.maxHp).clamp(0.0, 1.0);
-    final percent = (ratio * 100).round();
+    final needed = savingNeeded(
+      monsterHp: monster.currentHp,
+      attackBuff: attackBuff,
+      equipmentBonusAtk: equipmentBonusAtk,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Divider(height: 1, color: game.outlineSubtle),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Icon(Icons.circle, size: 8, color: game.monsterHpFill),
-            const SizedBox(width: 6),
-            Expanded(child: Text('Monster HP', style: theme.textTheme.labelLarge)),
-            Text('${monster.currentHp}', style: tabularStyle(theme.textTheme.labelLarge)),
-            Text(' / ${monster.maxHp} HP', style: tabularStyle(theme.textTheme.bodySmall)),
-          ],
+        HpBar(
+          label: 'HP Monster',
+          icon: Icons.pest_control_outlined,
+          current: monster.currentHp,
+          max: monster.maxHp,
+          fillColor: game.monsterHpFill,
+          labelColor: game.monsterHpText,
         ),
         const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            height: 10,
-            color: game.progressTrack,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TweenAnimationBuilder<double>(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 280),
-                tween: Tween<double>(begin: ratio, end: ratio),
-                builder: (_, value, _) => FractionallySizedBox(
-                  widthFactor: value,
-                  heightFactor: 1,
-                  child: ColoredBox(color: scheme.primary),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 8,
-          runSpacing: 2,
+        Row(
           children: [
-            Text('Sisa HP: $percent%', style: tabularStyle(theme.textTheme.bodySmall)),
-            Text(
-              'Butuh ${formatRupiah(monster.currentHp * 1000)} lagi',
-              style: tabularStyle(
-                theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w700,
+            Icon(
+              Icons.flag_outlined,
+              size: 16,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Kalahkan dengan tabungan ${formatRupiah(needed)}',
+                style: tabularStyle(
+                  theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -77,6 +83,7 @@ class MonsterHpSection extends StatelessWidget {
   }
 }
 
+/// End-of-adventure state shown after the last Monster Boros (FR4).
 class AdventureCompletedBanner extends StatelessWidget {
   const AdventureCompletedBanner({
     required this.onSwitchMonster,
@@ -90,14 +97,17 @@ class AdventureCompletedBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final game = theme.extension<GameColors>()!;
     return Column(
       children: [
         CircleAvatar(
           radius: 30,
           backgroundColor: game.goldBadgeFill,
-          child: Icon(Icons.emoji_events_outlined, size: 32, color: game.goldBadgeText),
+          child: Icon(
+            Icons.emoji_events_outlined,
+            size: 32,
+            color: game.goldBadgeText,
+          ),
         ),
         const SizedBox(height: 10),
         Text(
@@ -108,7 +118,9 @@ class AdventureCompletedBanner extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Mulai petualangan baru atau pilih monster untuk dilawan lagi.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 14),
@@ -125,7 +137,10 @@ class AdventureCompletedBanner extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: onRestartAdventure,
                 icon: const Icon(Icons.replay),
-                label: const Text('Mulai Baru'),
+                label: const Text(
+                  'Mulai Petualangan Baru',
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
           ],

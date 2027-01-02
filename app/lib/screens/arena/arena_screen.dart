@@ -42,7 +42,11 @@ class _ArenaScreenState extends State<ArenaScreen> {
         if (!mounted) return;
         final ctx = _formSectionKey.currentContext;
         if (ctx != null) {
-          Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOut,
+          );
         }
         _amountFocusNode.requestFocus();
       });
@@ -68,9 +72,18 @@ class _ArenaScreenState extends State<ArenaScreen> {
     });
   }
 
-  Future<void> _openMonsterPicker(List<Monster> monsters, String activeId) async {
-    final selectedId = await showMonsterPickerSheet(context, monsters, activeId);
-    if (selectedId != null && mounted) await context.read<GameStore>().switchMonster(selectedId);
+  Future<void> _openMonsterPicker(
+    List<Monster> monsters,
+    String activeId,
+  ) async {
+    final selectedId = await showMonsterPickerSheet(
+      context,
+      monsters,
+      activeId,
+    );
+    if (selectedId != null && mounted) {
+      await context.read<GameStore>().switchMonster(selectedId);
+    }
   }
 
   void _showSnackBar(String message) => ScaffoldMessenger.of(context)
@@ -78,7 +91,12 @@ class _ArenaScreenState extends State<ArenaScreen> {
     ..showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _onSavingCompleted(SavingResult result) async {
-    if (result.damageDealt > 0) _showBattleFeedback('-${result.damageDealt} HP Monster', isPositive: true);
+    if (result.damageDealt > 0) {
+      _showBattleFeedback(
+        '-${result.damageDealt} HP Monster',
+        isPositive: true,
+      );
+    }
     if (!mounted) return;
     if (result.defeatedMonsterName != null) {
       await showArenaVictoryDialog(context, result);
@@ -91,7 +109,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
   }
 
   Future<void> _onExpenseCompleted(ExpenseResult result) async {
-    if (result.hpLost > 0) _showBattleFeedback('Hero -${result.hpLost} HP', isPositive: false);
+    if (result.hpLost > 0) {
+      _showBattleFeedback('Hero -${result.hpLost} HP', isPositive: false);
+    }
     if (!mounted) return;
     if (result.leveledDown) {
       await showArenaLevelDownDialog(context, result.newLevel);
@@ -109,7 +129,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
     final isLoading = context.select<GameStore, bool>((s) => s.isLoading);
     final error = context.select<GameStore, String?>((s) => s.errorMessage);
     final state = context.select<GameStore, GameState>((s) => s.gameState);
-    final monsters = context.select<GameStore, List<Monster>>((s) => s.monsters);
+    final monsters = context.select<GameStore, List<Monster>>(
+      (s) => s.monsters,
+    );
     final monster = context.select<GameStore, Monster>((s) => s.activeMonster);
 
     return Scaffold(
@@ -117,31 +139,45 @@ class _ArenaScreenState extends State<ArenaScreen> {
         child: isLoading
             ? const ArenaSkeleton()
             : error != null
-                ? AppErrorView(message: error, onRetry: () => context.read<GameStore>().init())
-                : SingleChildScrollView(
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    child: ResponsiveBody(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ArenaHeader(state: state),
-                          const SizedBox(height: 14),
-                          MonsterBattleCard(
-                            state: state,
-                            monster: monster,
-                            onSwitchMonster: () => _openMonsterPicker(monsters, monster.id),
-                            onRestartAdventure: () => context.read<GameStore>().restartAdventure(),
-                            feedbackText: _battleFeedback,
-                            feedbackIsPositive: _feedbackPositive,
-                            shakeTick: _shakeTick,
-                          ),
-                          const SizedBox(height: 14),
-                          KeyedSubtree(key: _formSectionKey, child: InlineTransactionForm(amountFocusNode: _amountFocusNode, onSavingCompleted: _onSavingCompleted, onExpenseCompleted: _onExpenseCompleted)),
-                        ],
+            ? AppErrorView(
+                message: error,
+                onRetry: () => context.read<GameStore>().init(),
+              )
+            : SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: ResponsiveBody(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ArenaHeader(state: state),
+                      const SizedBox(height: 14),
+                      MonsterBattleCard(
+                        state: state,
+                        monster: monster,
+                        onSwitchMonster: () =>
+                            _openMonsterPicker(monsters, monster.id),
+                        onRestartAdventure: () =>
+                            context.read<GameStore>().restartAdventure(),
+                        feedbackText: _battleFeedback,
+                        feedbackIsPositive: _feedbackPositive,
+                        shakeTick: _shakeTick,
+                        monsters: monsters,
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      KeyedSubtree(
+                        key: _formSectionKey,
+                        child: InlineTransactionForm(
+                          amountFocusNode: _amountFocusNode,
+                          onSavingCompleted: _onSavingCompleted,
+                          onExpenseCompleted: _onExpenseCompleted,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+              ),
       ),
     );
   }
