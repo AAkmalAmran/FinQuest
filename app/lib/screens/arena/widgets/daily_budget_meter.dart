@@ -45,7 +45,7 @@ class DailyBudgetMeter extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                'Anggaran ${category.label} hari ini',
+                'Batas hari ini',
                 style: theme.textTheme.labelMedium,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -87,10 +87,13 @@ class DailyBudgetMeter extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          pendingAmount > 0
+          pendingAmount <= 0
+              ? '${formatRupiah(spentToday)} dari ${formatRupiah(limit)} terpakai'
+              : spentToday > 0
               ? '${formatRupiah(spentToday)} + ${formatRupiah(pendingAmount)} '
                     'dari ${formatRupiah(limit)}'
-              : '${formatRupiah(spentToday)} dari ${formatRupiah(limit)} terpakai',
+              : '${formatRupiah(pendingAmount)} dari ${formatRupiah(limit)} '
+                    'setelah dicatat',
           style: tabularStyle(theme.textTheme.bodySmall),
         ),
       ],

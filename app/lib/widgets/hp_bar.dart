@@ -57,14 +57,31 @@ class HpBar extends StatelessWidget {
                 Icon(icon, size: 16, color: textColor),
                 const SizedBox(width: 4),
               ],
-              Flexible(child: Text(label, style: labelStyle)),
-              if (isCritical) ...[
-                const SizedBox(width: 6),
-                Icon(Icons.warning_amber_rounded, size: 14, color: textColor),
-                const SizedBox(width: 2),
-                Text('Kritis', style: labelStyle),
-              ],
-              const Spacer(),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: labelStyle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (isCritical) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 14,
+                        color: textColor,
+                      ),
+                      const SizedBox(width: 2),
+                      Text('Kritis', style: labelStyle),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
               Text(
                 '$current / $max $unit ($percent%)',
                 style: tabularStyle(
